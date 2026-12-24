@@ -1,6 +1,6 @@
 {
   "productName": "Stillvale",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "identifier": "studio.stillvale.desktop",
   "build": { "frontendDist": "ui" },
   "app": {

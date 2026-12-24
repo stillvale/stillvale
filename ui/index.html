@@ -36,8 +36,9 @@
         >Stillvale</strong
       >
       <nav>
-        <button id="all" aria-pressed="true">Library</button
-        ><button id="browse">Games</button><button id="favs">Favorites</button>
+        <button id="photos" aria-pressed="true">Photos</button
+        ><button id="all">Library</button><button id="browse">Games</button
+        ><button id="favs">Favorites</button>
       </nav>
       <label class="search"
         ><svg viewBox="0 0 24 24">
@@ -89,7 +90,18 @@
           <h1 id="title"></h1>
           <div class="meta">
             <svg><use href="#screen" /></svg><span id="dims"></span
-            ><span id="category"></span>
+            ><span id="category"></span
+            ><button
+              id="credit"
+              hidden
+              title="Photo details"
+              aria-label="Photo details"
+            >
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 11v5m0-9v.5" /></svg
+              ><span></span>
+            </button>
           </div>
         </div>
         <div class="actions">
@@ -119,6 +131,12 @@
         <button id="reset">Show library</button>
       </section>
     </main>
+    <dialog id="details" aria-labelledby="photo-title">
+      <form method="dialog"><button aria-label="Close details">×</button></form>
+      <small>PHOTOGRAPHY</small>
+      <h2 id="photo-title"></h2>
+      <dl></dl>
+    </dialog>
     <dialog id="viewer">
       <img alt="" />
       <button id="back" aria-label="Previous image">‹</button>

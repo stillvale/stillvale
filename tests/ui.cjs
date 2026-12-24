@@ -35,6 +35,16 @@ const path = require("node:path");
     );
     if (process.env.SCREENSHOT)
       await p.screenshot({ path: "docs/library.png", fullPage: false });
+    assert.equal(await p.textContent("#heading"), "Photography");
+    await p.click("#credit");
+    assert.match(await p.textContent("#details"), /Arto Teräs/);
+    await p.keyboard.press("Escape");
+    await p.fill("#search", "tlou");
+    assert.equal(await p.locator(".card").count(), 3);
+    await p.click("#photos");
+    await p.selectOption("#games", "Hogwarts Legacy");
+    assert.equal(await p.locator(".card").count(), 3);
+    await p.click("#all");
     const total = await p.locator(".card").count();
     for (let i = 0; i < total; i++) {
       await p.click("#next");
@@ -104,6 +114,11 @@ const path = require("node:path");
     await p.reload();
     await p.waitForSelector(".card");
     await p.setViewportSize({ width: 810, height: 600 });
+    await p.click("#photos");
+    assert.equal(
+      await p.locator("#photos").getAttribute("aria-pressed"),
+      "true",
+    );
     await p.click("#favs");
     assert.equal(await p.textContent("h1"), "West of Sundown");
     assert.ok(await p.evaluate(() => document.body.scrollWidth <= 810));

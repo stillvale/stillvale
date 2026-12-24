@@ -17,9 +17,14 @@ Use the development steps in the README and open a focused pull request. Include
 }
 ```
 
-Optional fields include `aliases` (an array of search terms), `accent` (a light hex color for controls) and `focusY` (vertical banner crop position from 0 to 100 percent). These fields only affect the gallery. The game and category menus populate automatically. The first tag appears in the preview. Include searchable subjects in the other tags.
+Optional fields include `aliases` (an array of search terms), `accent` (a light hex color for controls) and `focusY` (vertical banner crop position from 0 to 100 percent). For photographs the vertical crop also controls Fill screen. The game and category menus populate automatically. The preview identifies photographs and generated illustrations. Include searchable subjects in the other tags.
 
 4. List the filename, author, provenance, applicable license and attribution in ARTWORK.md. Disclose generated content. Only submit material you can redistribute and license. Keep existing credits intact.
 5. Run the tests and check the large preview. Do not include local imports, development credentials or build products.
 
 Code contributions are under MIT. Keep native commands narrowly scoped, pass file paths as arguments, and avoid exposing arbitrary file access to the webview.
+
+
+## Add a photograph
+
+Use an authentic photograph with explicit redistribution rights. Preserve the original JPEG, use the reserved `photo-` ID prefix and match the corresponding .jpg filename under `ui/art`. Copy the structure of the first catalog entry, including all fields in `photo`. Record the photographer, original title, location, source page, license and license URL. Verify the image-specific rights on the source page and credit the photograph in ARTWORK.md. The Photos view is reserved for photography. Check the banner and Fill screen framing at wide aspect ratios, then run the gallery and Rust tests.

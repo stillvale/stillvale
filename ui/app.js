@@ -1,7 +1,8 @@
 const $ = (id) => document.getElementById(id);
 const invoke = (name, args) => window.__TAURI__.core.invoke(name, args);
 const saved = new Set(JSON.parse(localStorage.getItem("favorites") || "[]"));
-let gamesView = false,
+let photoView = true,
+  gamesView = false,
   results = [],
   items = [],
   current,
@@ -30,18 +31,18 @@ function options(id, values) {
 function filters() {
   options(
     "games",
-    items.map((i) => i.game),
+    items.filter((i) => !photoView || i.photo).map((i) => i.game),
   );
   options(
     "tags",
-    items.flatMap((i) => i.tags),
+    items.filter((i) => !photoView || i.photo).flatMap((i) => i.tags),
   );
 }
 async function load(el, item, small) {
   try {
     const src = item.local
       ? await invoke("preview", { id: item.id, small })
-      : "art/" + item.id + ".png";
+      : "art/" + item.id + (item.photo ? ".jpg" : ".png");
     if (!small && item !== current) return;
     el.src = src;
   } catch (e) {
@@ -60,27 +61,42 @@ function render() {
   const words = $("search").value.toLowerCase().trim().split(/\s+/);
   results = items.filter(
     (i) =>
+      (!photoView || i.photo) &&
       (!favorites || saved.has(i.id)) &&
       (gamesView || !$("games").value || i.game === $("games").value) &&
       (gamesView || !$("tags").value || i.tags.includes($("tags").value)) &&
       words.every((w) =>
-        [i.title, i.game, ...i.tags, ...(i.aliases || [])]
+        [
+          i.title,
+          i.game,
+          i.photo?.location,
+          i.photo?.author,
+          ...i.tags,
+          ...(i.aliases || []),
+        ]
           .join(" ")
           .toLowerCase()
           .includes(w),
       ),
   );
-  $("all").setAttribute("aria-pressed", !favorites && !gamesView);
+  $("photos").setAttribute("aria-pressed", photoView);
+  $("all").setAttribute("aria-pressed", !favorites && !gamesView && !photoView);
   $("browse").setAttribute("aria-pressed", gamesView);
   $("games").hidden = $("tags").hidden = gamesView;
   $("grid").classList.toggle("collections", gamesView);
-  $("search").placeholder = gamesView ? "Search games" : "Search wallpapers";
+  $("search").placeholder = gamesView
+    ? "Search games"
+    : photoView
+      ? "Search photos"
+      : "Search wallpapers";
   $("favs").setAttribute("aria-pressed", favorites);
-  $("heading").textContent = gamesView
-    ? "Games"
-    : favorites
-      ? "Favorites"
-      : "Wallpapers";
+  $("heading").textContent = photoView
+    ? "Photography"
+    : gamesView
+      ? "Games"
+      : favorites
+        ? "Favorites"
+        : "Wallpapers";
   $("count").textContent = results.length;
   $("empty").hidden = !!results.length;
   $("hint").textContent =
@@ -102,6 +118,7 @@ function render() {
     const img = document.createElement("img");
     img.alt = "";
     img.item = item;
+    img.style.objectPosition = "50% " + (item.focusY ?? 50) + "%";
     const name = document.createElement("b"),
       game = document.createElement("small");
     name.textContent = item.title;
@@ -156,7 +173,15 @@ function select(item) {
   current = item;
   $("title").textContent = item.title;
   $("game").textContent = item.game;
-  $("category").textContent = item.tags[0];
+  $("hero").classList.toggle("photograph", !!item.photo);
+  $("category").textContent = item.photo
+    ? item.photo.location
+    : item.local
+      ? "Personal"
+      : "AI illustration";
+  $("credit").hidden = !item.photo;
+  $("credit").querySelector("span").textContent = item.photo?.author || "";
+  $("art").alt = item.title;
   $("art").style.objectPosition = "50% " + (item.focusY ?? 50) + "%";
   $("art").removeAttribute("src");
   $("dims").textContent = "Loading…";
@@ -187,6 +212,7 @@ $("shuffle").onclick = () =>
   move(1 + Math.floor(Math.random() * (results.length - 1)));
 document.addEventListener("keydown", (e) => {
   if (
+    $("details").open ||
     e.target.matches("input,select") ||
     e.altKey ||
     e.metaKey ||
@@ -200,7 +226,32 @@ document.addEventListener("keydown", (e) => {
     if (!$("viewer").open) window.scrollTo(0, 0);
   }
 });
-function reset(fav = false, browse = false) {
+$("credit").onclick = () => {
+  const p = current.photo;
+  $("photo-title").textContent = current.title;
+  const list = $("details").querySelector("dl");
+  list.replaceChildren();
+  for (const [term, value] of Object.entries({
+    Photographer: p.author,
+    Location: p.location,
+    Original: p.original,
+    Source: decodeURI(p.source),
+    License: p.license,
+    Terms: p.licenseUrl,
+    File: "Original JPEG. Desktop export adjusts size and framing.",
+  })) {
+    if (!value) continue;
+    const label = document.createElement("dt"),
+      description = document.createElement("dd");
+    label.textContent = term;
+    description.textContent = value;
+    list.append(label, description);
+  }
+  $("details").showModal();
+};
+function reset(fav = false, browse = false, photos = false) {
+  photoView = photos;
+  filters();
   gamesView = browse;
   document.documentElement.style.removeProperty("--lilac");
   window.scrollTo(0, 0);
@@ -208,6 +259,7 @@ function reset(fav = false, browse = false) {
   $("games").value = $("tags").value = $("search").value = "";
   render();
 }
+$("photos").onclick = () => reset(false, false, true);
 $("all").onclick = $("reset").onclick = () => reset();
 $("browse").onclick = () => reset(false, true);
 $("favs").onclick = () => reset(true);

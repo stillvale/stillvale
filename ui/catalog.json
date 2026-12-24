@@ -1,5 +1,107 @@
 [
   {
+    "id": "photo-castle",
+    "title": "Above the Clouds",
+    "game": "Hogwarts Legacy",
+    "tags": ["Castle", "Fog", "Mountains", "Winter"],
+    "accent": "#b9dbed",
+    "focusY": 33,
+    "aliases": ["hogwarts", "wizarding", "hl"],
+    "photo": {
+      "author": "Arto Teräs",
+      "license": "CC BY-SA 4.0",
+      "location": "Neuschwanstein, Bavaria",
+      "source": "https://commons.wikimedia.org/wiki/File:Neuschwanstein_Castle_above_the_clouds.jpg",
+      "original": "Neuschwanstein Castle above the clouds.jpg",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  },
+  {
+    "id": "photo-dark",
+    "title": "The Quiet Floor",
+    "game": "The Last of Us",
+    "tags": ["Abandoned", "School", "Ruins", "Interior"],
+    "accent": "#d6d8b9",
+    "focusY": 45,
+    "aliases": ["tlou", "last of us"],
+    "photo": {
+      "author": "spoilt.exile",
+      "license": "CC BY-SA 2.0",
+      "location": "School No. 3, Pripyat",
+      "source": "https://commons.wikimedia.org/wiki/File:%D0%92%D0%BE_%D1%82%D1%8C%D0%BC%D1%83_Into_darkness_%2836689677804%29.jpg",
+      "original": "Во тьму Into darkness (36689677804).jpg",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/"
+    }
+  },
+  {
+    "id": "photo-train",
+    "title": "The Highland Line",
+    "game": "Hogwarts Legacy",
+    "tags": ["Train", "Highlands", "Steam", "Scotland"],
+    "accent": "#d6dfbd",
+    "focusY": 42,
+    "aliases": ["hogwarts", "wizarding", "hl"],
+    "photo": {
+      "author": "Bloodworx",
+      "license": "CC BY-SA 4.0",
+      "location": "Glenfinnan Viaduct, Scotland",
+      "source": "https://commons.wikimedia.org/wiki/File:Glenfinnan_viaduct_2016.jpg",
+      "original": "Glenfinnan viaduct 2016.jpg",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  },
+  {
+    "id": "photo-leaf",
+    "title": "Green Corridor",
+    "game": "The Last of Us",
+    "tags": ["Forest", "Railway", "Summer", "Overgrown"],
+    "accent": "#c1dfaa",
+    "focusY": 100,
+    "aliases": ["tlou", "last of us"],
+    "photo": {
+      "author": "MSha at Ukrainian Wikipedia",
+      "license": "Public domain",
+      "location": "Klevan, Ukraine",
+      "source": "https://commons.wikimedia.org/wiki/File:Love_tunnel-1.jpg",
+      "original": "Love tunnel-1.jpg",
+      "licenseUrl": null
+    }
+  },
+  {
+    "id": "photo-dusk",
+    "title": "The Last Light",
+    "game": "Hogwarts Legacy",
+    "tags": ["Castle", "Highlands", "Dusk", "Lake", "Scotland"],
+    "accent": "#f4c79e",
+    "focusY": 50,
+    "aliases": ["hogwarts", "wizarding", "hl"],
+    "photo": {
+      "author": "Syxaxis Photography",
+      "license": "CC BY-SA 4.0",
+      "location": "Eilean Donan, Scotland",
+      "source": "https://commons.wikimedia.org/wiki/File:Eilean_Donan_at_Dusk.jpg",
+      "original": "Eilean Donan at Dusk.jpg",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  },
+  {
+    "id": "photo-ruin",
+    "title": "After the Bell",
+    "game": "The Last of Us",
+    "tags": ["Abandoned", "School", "Ruins", "Interior"],
+    "accent": "#dec699",
+    "focusY": 48,
+    "aliases": ["tlou", "last of us"],
+    "photo": {
+      "author": "Shanomag",
+      "license": "CC BY-SA 4.0",
+      "location": "School No. 3, Pripyat",
+      "source": "https://commons.wikimedia.org/wiki/File:Pripyat_Abandoned_School.jpg",
+      "original": "Pripyat Abandoned School.jpg",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  },
+  {
     "id": "pulse",
     "title": "Pulse Divide",
     "game": "Valorant",

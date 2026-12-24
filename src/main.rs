@@ -73,6 +73,14 @@ fn jpeg(img: &DynamicImage) -> Result<Vec<u8>> {
         .map_err(err)?;
     Ok(bytes)
 }
+fn asset_path(id: &str) -> String {
+    let extension = if id.starts_with("photo-") {
+        "jpg"
+    } else {
+        "png"
+    };
+    format!("art/{id}.{extension}")
+}
 fn read(app: &AppHandle, id: &str) -> Result<DynamicImage> {
     if !valid(id) {
         return Err("Invalid wallpaper identifier.".into());
@@ -82,7 +90,7 @@ fn read(app: &AppHandle, id: &str) -> Result<DynamicImage> {
     }
     let asset = app
         .asset_resolver()
-        .get(format!("art/{id}.png"))
+        .get(asset_path(id))
         .ok_or("Artwork missing. Reinstall Stillvale.")?;
     decode(asset.bytes())
 }
@@ -170,7 +178,20 @@ async fn preview(app: AppHandle, id: String, small: bool) -> Result<String> {
     })
     .await
 }
-fn render(img: DynamicImage, w: u32, h: u32, fit: bool) -> Result<DynamicImage> {
+fn focal_height(id: &str) -> u32 {
+    if !id.starts_with("photo-") {
+        return 50;
+    }
+    let entries: Vec<serde_json::Value> =
+        serde_json::from_str(include_str!("../ui/catalog.json")).unwrap_or_default();
+    entries
+        .iter()
+        .find(|e| e["id"] == id)
+        .and_then(|e| e["focusY"].as_u64())
+        .unwrap_or(50)
+        .min(100) as u32
+}
+fn render(img: DynamicImage, w: u32, h: u32, fit: bool, focus: u32) -> Result<DynamicImage> {
     if w == 0 || h == 0 || w > 8192 || h > 8192 || u64::from(w) * u64::from(h) > 36_000_000 {
         return Err("Unsupported display size. Choose a resolution up to 8K.".into());
     }
@@ -181,11 +202,9 @@ fn render(img: DynamicImage, w: u32, h: u32, fit: bool) -> Result<DynamicImage> 
             ((scale * w as f64).round() as u32).clamp(1, a),
             ((scale * h as f64).round() as u32).clamp(1, b),
         );
-        return Ok(img.crop_imm((a - x) / 2, (b - y) / 2, x, y).resize_exact(
-            w,
-            h,
-            FilterType::Triangle,
-        ));
+        return Ok(img
+            .crop_imm((a - x) / 2, (b - y) * focus.min(100) / 100, x, y)
+            .resize_exact(w, h, FilterType::Triangle));
     }
     let scaled = img.resize(w, h, FilterType::Triangle);
     let mut canvas = image::RgbImage::new(w, h);
@@ -200,7 +219,7 @@ fn render(img: DynamicImage, w: u32, h: u32, fit: bool) -> Result<DynamicImage> 
 #[tauri::command]
 async fn apply(app: AppHandle, id: String, width: u32, height: u32, fit: bool) -> Result<()> {
     worker(move || {
-        let img = render(read(&app, &id)?, width, height, fit)?;
+        let img = render(read(&app, &id)?, width, height, fit, focal_height(&id))?;
         let dir = folder(&app)?.join("desktop");
         fs::create_dir_all(&dir).map_err(err)?;
         // Keep OS references valid across restarts without accumulating a copy per click.
@@ -272,9 +291,16 @@ mod tests {
             for key in ["game", "title"] {
                 assert!(!item[key].as_str().unwrap().is_empty())
             }
-            let img = decode(&fs::read(format!("ui/art/{id}.png")).unwrap()).unwrap();
+            let file = asset_path(id);
+            let img = decode(&fs::read(format!("ui/{file}")).unwrap()).unwrap();
+            assert_eq!(id.starts_with("photo-"), item["photo"].is_object());
+            if id.starts_with("photo-") {
+                for field in ["author", "original", "license", "source", "location"] {
+                    assert!(!item["photo"][field].as_str().unwrap().is_empty());
+                }
+            }
             assert!(img.width() > img.height());
-            assert!(include_str!("../ARTWORK.md").contains(&format!("{id}.png")));
+            assert!(include_str!("../ARTWORK.md").contains(&file));
         }
     }
     #[test]
@@ -282,21 +308,33 @@ mod tests {
         assert!(!valid("../escape"));
         assert!(!valid(""));
         assert!(decode(b"fake.jpg").is_err());
-        assert!(render(DynamicImage::new_rgb8(1, 1), 0, 12, false).is_err());
-        assert!(render(DynamicImage::new_rgb8(1, 1), 8192, 8192, false).is_err());
+        assert!(render(DynamicImage::new_rgb8(1, 1), 0, 12, false, 50).is_err());
+        assert!(render(DynamicImage::new_rgb8(1, 1), 8192, 8192, false, 50).is_err());
+    }
+    #[test]
+    fn photo_crop() {
+        let gradient = DynamicImage::ImageRgb8(image::RgbImage::from_fn(10, 10, |_, y| {
+            image::Rgb([y as u8, 0, 0])
+        }));
+        assert_eq!(focal_height("photo-leaf"), 100);
+        assert_eq!(focal_height("user-123"), 50);
+        for (focus, expected) in [(0, 0), (50, 4), (100, 8)] {
+            let wallpaper = render(gradient.clone(), 10, 2, false, focus).unwrap();
+            assert_eq!(wallpaper.get_pixel(0, 0)[0], expected)
+        }
     }
     #[test]
     fn crop_and_fit() {
         let img =
             DynamicImage::ImageRgb8(image::RgbImage::from_pixel(8, 4, image::Rgb([255, 0, 0])));
-        let fill = render(img.clone(), 4, 8, false).unwrap();
+        let fill = render(img.clone(), 4, 8, false, 50).unwrap();
         assert_eq!(fill.dimensions(), (4, 8));
         assert_eq!(fill.get_pixel(0, 0)[0], 255);
-        let fit = render(img.clone(), 4, 8, true).unwrap();
+        let fit = render(img.clone(), 4, 8, true, 50).unwrap();
         assert_eq!(fit.get_pixel(0, 0)[0], 0);
         assert_eq!(fit.get_pixel(2, 4)[0], 255);
         assert_eq!(
-            render(img, 3440, 1440, false).unwrap().dimensions(),
+            render(img, 3440, 1440, false, 50).unwrap().dimensions(),
             (3440, 1440)
         );
     }

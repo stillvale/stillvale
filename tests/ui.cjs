@@ -30,12 +30,54 @@ const path = require("node:path");
     await p.goto("http://stillvale.test/index.html");
     await p.waitForFunction(
       () =>
-        document.querySelectorAll(".card img").length === 4 &&
+        document.querySelectorAll(".card img").length >= 4 &&
         [...document.images].slice(0, 5).every((i) => i.naturalWidth),
     );
     if (process.env.SCREENSHOT)
-      await p.screenshot({ path: "docs/library.png", fullPage: true });
-    await p.click(".card:nth-child(2)");
+      await p.screenshot({ path: "docs/library.png", fullPage: false });
+    const total = await p.locator(".card").count();
+    for (let i = 0; i < total; i++) {
+      await p.click("#next");
+      await p.waitForFunction(
+        () =>
+          !document.getElementById("zoom").disabled &&
+          document.getElementById("art").naturalWidth > 0,
+      );
+    }
+    await p.click("#browse");
+    assert.ok((await p.locator(".card").count()) >= 10);
+    await p.waitForFunction(() =>
+      [...document.querySelectorAll(".card img")]
+        .slice(0, 6)
+        .every((i) => i.naturalWidth),
+    );
+    if (process.env.SCREENSHOT) await p.screenshot({ path: "docs/games.png" });
+    await p.locator(".card").filter({ hasText: "Valorant" }).click();
+    assert.ok((await p.locator(".card").count()) >= 2);
+    const first = await p.textContent("h1");
+    await p.click("#next");
+    assert.notEqual(await p.textContent("h1"), first);
+    await p.click("#zoom");
+    await p.keyboard.press("ArrowLeft");
+    assert.equal(await p.textContent("h1"), first);
+    await p.waitForFunction(
+      () =>
+        document.querySelector("dialog img").alt ===
+        document.querySelector("h1").textContent,
+    );
+    await p.keyboard.press("Escape");
+    await p.click("#shuffle");
+    assert.notEqual(await p.textContent("h1"), first);
+    await p.click("#all");
+    for (const [term, game] of [
+      ["cod", "Call of Duty: Modern Warfare"],
+      ["lol", "League of Legends"],
+    ]) {
+      await p.fill("#search", term);
+      assert.equal(await p.textContent("#game"), game);
+    }
+    await p.fill("#search", "West of Sundown");
+    await p.click(".card");
     await p.click("#like");
     await p.click("#favs");
     assert.equal(await p.locator(".card").count(), 1);

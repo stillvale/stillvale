@@ -17,7 +17,7 @@ Use the development steps in the README and open a focused pull request. Include
 }
 ```
 
-The game and category menus populate automatically. The first tag appears in the preview. Include searchable subjects in the other tags.
+Optional fields include `aliases` (an array of search terms), `accent` (a light hex color for controls) and `focusY` (vertical banner crop position from 0 to 100 percent). These fields only affect the gallery. The game and category menus populate automatically. The first tag appears in the preview. Include searchable subjects in the other tags.
 
 4. List the filename, author, provenance, applicable license and attribution in ARTWORK.md. Disclose generated content. Only submit material you can redistribute and license. Keep existing credits intact.
 5. Run the tests and check the large preview. Do not include local imports, development credentials or build products.

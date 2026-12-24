@@ -1,26 +1,145 @@
 [
   {
+    "id": "pulse",
+    "title": "Pulse Divide",
+    "game": "Valorant",
+    "tags": ["Tactical", "Neon", "City", "Sunset"],
+    "accent": "#ffad9f",
+    "focusY": 0
+  },
+  {
+    "id": "drake",
+    "title": "Crown of Tides",
+    "game": "League of Legends",
+    "tags": ["Fantasy", "Dragon", "Magic", "Mountains"],
+    "accent": "#89e7eb",
+    "aliases": ["lol"],
+    "focusY": 18
+  },
+  {
+    "id": "dust",
+    "title": "Dust Signal",
+    "game": "Call of Duty: Modern Warfare",
+    "tags": ["Tactical", "Desert", "Helicopter", "Storm"],
+    "accent": "#ffb785",
+    "aliases": ["cod", "mw", "military"],
+    "focusY": 24
+  },
+  {
+    "id": "eclipse",
+    "title": "Ashen Orbit",
+    "game": "Elden Ring",
+    "tags": ["Fantasy", "Eclipse", "Castle", "Ruins"],
+    "accent": "#ffd48d",
+    "focusY": 30
+  },
+  {
+    "id": "neon",
+    "title": "After Hours",
+    "game": "Cyberpunk 2077",
+    "tags": ["Neon", "City", "Rain", "Night"],
+    "accent": "#ff9bde"
+  },
+  {
+    "id": "rift",
+    "title": "Gravity Lane",
+    "game": "Valorant",
+    "tags": ["Tactical", "City", "Floating", "Sky"],
+    "accent": "#cbb0ff"
+  },
+  {
+    "id": "grove",
+    "title": "Spirit Bloom",
+    "game": "League of Legends",
+    "tags": ["Fantasy", "Forest", "Magic", "Night"],
+    "accent": "#e7adff",
+    "aliases": ["lol"],
+    "focusY": 30
+  },
+  {
+    "id": "frost",
+    "title": "Polar Watch",
+    "game": "Call of Duty: Modern Warfare",
+    "tags": ["Tactical", "Snow", "Mountains", "Night"],
+    "accent": "#88efd6",
+    "aliases": ["cod", "mw", "military"]
+  },
+  {
+    "id": "shrine",
+    "title": "The Silent Gate",
+    "game": "Ghost of Tsushima",
+    "tags": ["Japan", "Night", "Snow", "Samurai"],
+    "accent": "#ffada4",
+    "focusY": 30
+  },
+  {
+    "id": "rail",
+    "title": "Last Train West",
+    "game": "Red Dead Redemption",
+    "tags": ["Western", "Train", "Desert", "Night"],
+    "accent": "#ffc195",
+    "aliases": ["rdr", "rdr2"],
+    "focusY": 30
+  },
+  {
+    "id": "vault",
+    "title": "Vault of the Sun",
+    "game": "Uncharted",
+    "tags": ["Adventure", "Treasure", "Ruins", "Desert"],
+    "accent": "#ffd88d"
+  },
+  {
+    "id": "bell",
+    "title": "Belfry at Dawn",
+    "game": "Batman",
+    "tags": ["Gothic", "City", "Fog", "Rooftops"],
+    "accent": "#ff9686",
+    "focusY": 30
+  },
+  {
+    "id": "fjord",
+    "title": "Frostbound",
+    "game": "God of War",
+    "tags": ["Fantasy", "Snow", "Mountains", "Viking"],
+    "accent": "#b0dfff",
+    "aliases": ["gow"],
+    "focusY": 30
+  },
+  {
+    "id": "reef",
+    "title": "Into the Blue",
+    "game": "Subnautica",
+    "tags": ["Ocean", "Adventure", "Underwater", "Reef"],
+    "accent": "#8be3ff",
+    "focusY": 8
+  },
+  {
     "id": "maple",
     "title": "The Last Maple",
     "game": "Ghost of Tsushima",
-    "tags": ["Autumn", "Mountains", "Japan", "Samurai", "Forest", "Storm"]
+    "tags": ["Autumn", "Mountains", "Japan", "Samurai", "Forest", "Storm"],
+    "accent": "#ffb58e"
   },
   {
     "id": "ridge",
     "title": "West of Sundown",
     "game": "Red Dead Redemption",
-    "tags": ["Western", "Mountains", "Cowboy", "Sunset", "River"]
+    "tags": ["Western", "Mountains", "Cowboy", "Sunset", "River"],
+    "accent": "#ffc48d",
+    "aliases": ["rdr", "rdr2"]
   },
   {
     "id": "cove",
     "title": "The Lost Sanctuary",
     "game": "Uncharted",
-    "tags": ["Adventure", "Island", "Jungle", "Ruins", "Treasure"]
+    "tags": ["Adventure", "Island", "Jungle", "Ruins", "Treasure"],
+    "accent": "#92efd9"
   },
   {
     "id": "spire",
     "title": "Midnight Sentinel",
     "game": "Batman",
-    "tags": ["City", "Gothic", "Rain", "Night", "Rooftops"]
+    "tags": ["City", "Gothic", "Rain", "Night", "Rooftops"],
+    "accent": "#88d5ff"
   }
 ]

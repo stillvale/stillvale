@@ -424,3 +424,123 @@ dialog button {
     font-size: 14px;
   }
 }
+.pager {
+  left: 20px;
+  right: auto;
+  gap: 0;
+  background: #101018a8;
+  backdrop-filter: blur(16px);
+  border-radius: 30px;
+  border: 1px solid #ffffff3b;
+}
+.pager button {
+  border: none;
+  background: none;
+  backdrop-filter: none;
+  width: 35px;
+  height: 37px;
+}
+.pager button:hover {
+  background: #ffffff24;
+}
+.pager svg {
+  width: 16px;
+}
+#position {
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  min-width: 44px;
+  text-align: center;
+}
+#back,
+#forward {
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 30px;
+  padding-bottom: 4px;
+}
+#back {
+  left: 20px;
+  right: auto;
+}
+.collections {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+.collections .card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+}
+.collections .card img {
+  aspect-ratio: 1.6;
+  transition: transform 0.35s;
+}
+.collections .card:hover img {
+  transform: scale(1.05);
+}
+.collections .card:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #060611ed, transparent 70%);
+}
+.collections .card b,
+.collections .card small {
+  position: absolute;
+  bottom: 36px;
+  left: 16px;
+  right: 14px;
+  z-index: 1;
+  white-space: normal;
+  font-weight: 650;
+  letter-spacing: -0.5px;
+  font-size: clamp(17px, 1.8vw, 27px);
+  line-height: 1.12;
+}
+.collections .card small {
+  bottom: 15px;
+  color: #dddce7;
+  font-size: 12px;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+#hero {
+  box-shadow: 0 12px 45px -22px
+    color-mix(in srgb, var(--lilac) 38%, transparent);
+}
+#apply:hover {
+  background: color-mix(in srgb, var(--lilac), white 20%);
+}
+#apply {
+  transition: background 0.3s;
+}
+#art {
+  transition: opacity 0.24s;
+}
+#art:not([src]) {
+  opacity: 0;
+}
+@media (max-width: 870px) {
+  header {
+    gap: 10px;
+  }
+  nav {
+    margin-left: 0;
+    gap: 9px;
+  }
+  .search {
+    padding: 0 8px;
+  }
+  input {
+    width: 128px;
+  }
+  #games {
+    max-width: 180px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

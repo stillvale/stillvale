@@ -1,7 +1,9 @@
 const $ = (id) => document.getElementById(id);
 const invoke = (name, args) => window.__TAURI__.core.invoke(name, args);
 const saved = new Set(JSON.parse(localStorage.getItem("favorites") || "[]"));
-let items = [],
+let gamesView = false,
+  results = [],
+  items = [],
   current,
   favorites = false,
   timer,
@@ -56,18 +58,29 @@ const thumbnails = new IntersectionObserver((entries) => {
 });
 function render() {
   const words = $("search").value.toLowerCase().trim().split(/\s+/);
-  const results = items.filter(
+  results = items.filter(
     (i) =>
       (!favorites || saved.has(i.id)) &&
-      (!$("games").value || i.game === $("games").value) &&
-      (!$("tags").value || i.tags.includes($("tags").value)) &&
+      (gamesView || !$("games").value || i.game === $("games").value) &&
+      (gamesView || !$("tags").value || i.tags.includes($("tags").value)) &&
       words.every((w) =>
-        [i.title, i.game, ...i.tags].join(" ").toLowerCase().includes(w),
+        [i.title, i.game, ...i.tags, ...(i.aliases || [])]
+          .join(" ")
+          .toLowerCase()
+          .includes(w),
       ),
   );
-  $("all").setAttribute("aria-pressed", !favorites);
+  $("all").setAttribute("aria-pressed", !favorites && !gamesView);
+  $("browse").setAttribute("aria-pressed", gamesView);
+  $("games").hidden = $("tags").hidden = gamesView;
+  $("grid").classList.toggle("collections", gamesView);
+  $("search").placeholder = gamesView ? "Search games" : "Search wallpapers";
   $("favs").setAttribute("aria-pressed", favorites);
-  $("heading").textContent = favorites ? "Favorites" : "Wallpapers";
+  $("heading").textContent = gamesView
+    ? "Games"
+    : favorites
+      ? "Favorites"
+      : "Wallpapers";
   $("count").textContent = results.length;
   $("empty").hidden = !!results.length;
   $("hint").textContent =
@@ -76,7 +89,13 @@ function render() {
       : "Try another search or clear the filters.";
   thumbnails.disconnect();
   $("grid").replaceChildren();
-  for (const item of results) {
+  const groups = new Map();
+  if (gamesView) {
+    for (const item of results)
+      if (!groups.has(item.game)) groups.set(item.game, item);
+    $("count").textContent = groups.size;
+  }
+  for (const item of gamesView ? groups.values() : results) {
     const card = document.createElement("button");
     card.className = "card";
     card.item = item;
@@ -88,11 +107,30 @@ function render() {
     name.textContent = item.title;
     game.textContent = item.game;
     card.append(img, name, game);
-    card.onclick = () => select(item);
+    if (gamesView) {
+      const n = items.filter((i) => i.game === item.game).length;
+      name.textContent = item.game;
+      game.textContent = n === 1 ? "1 wallpaper" : n + " wallpapers";
+    }
+    card.onclick = () => {
+      if (gamesView) {
+        gamesView = false;
+        $("games").value = item.game;
+        $("search").value = "";
+        render();
+      }
+      select(item);
+      window.scrollTo({
+        top: 0,
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
+    };
     $("grid").append(card);
     thumbnails.observe(img);
   }
-  select(results.includes(current) ? current : results[0]);
+  select(gamesView ? null : results.includes(current) ? current : results[0]);
 }
 function select(item) {
   $("hero").hidden = !item;
@@ -103,11 +141,23 @@ function select(item) {
   for (const b of $("grid").children)
     b.setAttribute("aria-pressed", b.item === item);
   $("like").setAttribute("aria-pressed", saved.has(item.id));
+  $("position").textContent =
+    results.indexOf(item) + 1 + " / " + results.length;
+  document.querySelector(".pager").hidden =
+    $("shuffle").hidden =
+    $("back").hidden =
+    $("forward").hidden =
+      results.length < 2;
+  document.documentElement.style.setProperty(
+    "--lilac",
+    item.accent || "#c6b6ff",
+  );
   if (current === item) return;
   current = item;
   $("title").textContent = item.title;
   $("game").textContent = item.game;
   $("category").textContent = item.tags[0];
+  $("art").style.objectPosition = "50% " + (item.focusY ?? 50) + "%";
   $("art").removeAttribute("src");
   $("dims").textContent = "Loading…";
   $("zoom").disabled = $("apply").disabled = true;
@@ -116,18 +166,50 @@ function select(item) {
       (item.width || $("art").naturalWidth) +
       " × " +
       (item.height || $("art").naturalHeight);
+    if ($("viewer").open) updatePreview();
     $("zoom").disabled = false;
     $("apply").disabled = working;
   };
   $("art").onerror = () => fail("Image unavailable. Check the local library.");
   load($("art"), item, false);
 }
-function reset(fav = false) {
+function move(step) {
+  if (!current || results.length < 2) return;
+  select(
+    results[
+      (results.indexOf(current) + step + results.length) % results.length
+    ],
+  );
+}
+$("previous").onclick = $("back").onclick = () => move(-1);
+$("next").onclick = $("forward").onclick = () => move(1);
+$("shuffle").onclick = () =>
+  move(1 + Math.floor(Math.random() * (results.length - 1)));
+document.addEventListener("keydown", (e) => {
+  if (
+    e.target.matches("input,select") ||
+    e.altKey ||
+    e.metaKey ||
+    e.ctrlKey ||
+    !current
+  )
+    return;
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    e.preventDefault();
+    move(e.key === "ArrowLeft" ? -1 : 1);
+    if (!$("viewer").open) window.scrollTo(0, 0);
+  }
+});
+function reset(fav = false, browse = false) {
+  gamesView = browse;
+  document.documentElement.style.removeProperty("--lilac");
+  window.scrollTo(0, 0);
   favorites = fav;
   $("games").value = $("tags").value = $("search").value = "";
   render();
 }
 $("all").onclick = $("reset").onclick = () => reset();
+$("browse").onclick = () => reset(false, true);
 $("favs").onclick = () => reset(true);
 $("search").oninput = $("tags").onchange = $("games").onchange = render;
 $("like").onclick = () => {
@@ -137,13 +219,18 @@ $("like").onclick = () => {
   localStorage.setItem("favorites", JSON.stringify([...saved]));
   render();
 };
-$("zoom").onclick = () => {
+function updatePreview() {
   const pic = $("viewer").querySelector("img");
   pic.src = $("art").src;
   pic.alt = current.title;
+}
+$("zoom").onclick = () => {
+  updatePreview();
   $("viewer").showModal();
 };
-$("viewer").onclick = () => $("viewer").close();
+$("viewer").onclick = (event) => {
+  if (!event.target.closest("#back,#forward")) $("viewer").close();
+};
 $("add").onclick = async () => {
   $("add").disabled = true;
   try {

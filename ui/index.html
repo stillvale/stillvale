@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stillvale</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <svg class="defs" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <symbol id="heart" viewBox="0 0 24 24">
+          <path
+            d="M12 21 3.6 12.4C-2 5.8 6.5 0 12 6.4 17.5 0 26 5.8 20.4 12.4Z"
+          />
+        </symbol>
+        <symbol id="expand" viewBox="0 0 24 24">
+          <path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6" />
+        </symbol>
+        <symbol id="screen" viewBox="0 0 24 24">
+          <rect x="2" y="3" width="20" height="14" rx="2" />
+          <path d="M12 17v4m-4 0h8" />
+        </symbol>
+      </defs>
+    </svg>
+    <header>
+      <strong
+        ><svg viewBox="0 0 46 32">
+          <circle cx="32" cy="7" r="5" fill="#ffc693" />
+          <path
+            fill="#bba6ff"
+            d="M1 28 16 3 26 18 31 12 45 29H32L16 11 6 28Z"
+          />
+          <path fill="white" d="M10 29 16 18 24 29Z" /></svg
+        >Stillvale</strong
+      >
+      <nav>
+        <button id="all" aria-pressed="true">Library</button
+        ><button id="favs">Favorites</button>
+      </nav>
+      <label class="search"
+        ><svg viewBox="0 0 24 24">
+          <circle cx="10" cy="10" r="7" />
+          <path d="m15 15 6 6" /></svg
+        ><input
+          type="search"
+          aria-label="Search library"
+          placeholder="Search wallpapers"
+          id="search"
+      /></label>
+      <button id="add">
+        <svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16" /></svg>Import
+      </button>
+    </header>
+    <main>
+      <section id="hero" hidden>
+        <img id="art" alt="" />
+        <div class="corner">
+          <button id="like" aria-label="Favorite" title="Favorite">
+            <svg><use href="#heart" /></svg>
+          </button>
+          <button id="zoom" aria-label="Preview" title="Preview">
+            <svg><use href="#expand" /></svg>
+          </button>
+        </div>
+        <div class="caption">
+          <div id="game"></div>
+          <h1 id="title"></h1>
+          <div class="meta">
+            <svg><use href="#screen" /></svg><span id="dims"></span
+            ><span id="category"></span>
+          </div>
+        </div>
+        <div class="actions">
+          <select id="fit" aria-label="Image sizing">
+            <option value="fill">Fill screen</option>
+            <option value="fit">Fit image</option>
+          </select>
+          <button id="apply">
+            <svg><use href="#screen" /></svg>Set wallpaper
+          </button>
+        </div>
+      </section>
+      <section class="row">
+        <h2 id="heading">Wallpapers</h2>
+        <span id="count"></span>
+        <select id="games" aria-label="Game">
+          <option value="">All games</option>
+        </select>
+        <select id="tags" aria-label="Category">
+          <option value="">All categories</option>
+        </select>
+      </section>
+      <div id="grid"></div>
+      <section id="empty" hidden>
+        <h2>No wallpapers found</h2>
+        <p id="hint"></p>
+        <button id="reset">Show library</button>
+      </section>
+    </main>
+    <dialog id="viewer">
+      <img alt="" /><button aria-label="Close preview">×</button>
+    </dialog>
+    <div id="notice" role="status" hidden></div>
+  </body>
+</html>

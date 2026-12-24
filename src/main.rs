@@ -1,0 +1,318 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#[cfg(any(not(feature = "smoke-test"), test))]
+mod desktop;
+use base64::{engine::general_purpose::STANDARD, Engine};
+use image::{
+    imageops::FilterType, DynamicImage, GenericImageView, ImageDecoder, ImageFormat, ImageReader,
+};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    time::{SystemTime, UNIX_EPOCH},
+};
+use tauri::{AppHandle, Manager};
+use tauri_plugin_dialog::DialogExt;
+type Result<T> = std::result::Result<T, String>;
+fn err(e: impl std::fmt::Display) -> String {
+    e.to_string()
+}
+fn folder(app: &AppHandle) -> Result<PathBuf> {
+    let p = app
+        .path()
+        .app_local_data_dir()
+        .map_err(err)?
+        .join("library");
+    fs::create_dir_all(&p).map_err(err)?;
+    Ok(p)
+}
+fn stamp() -> Result<u128> {
+    Ok(SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(err)?
+        .as_nanos())
+}
+fn valid(id: &str) -> bool {
+    !id.is_empty() && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+}
+fn decode(data: &[u8]) -> Result<DynamicImage> {
+    let reader = ImageReader::new(std::io::Cursor::new(data))
+        .with_guessed_format()
+        .map_err(err)?;
+    if !matches!(reader.format(), Some(ImageFormat::Png | ImageFormat::Jpeg)) {
+        return Err("Choose a valid PNG or JPEG image.".into());
+    }
+    let mut decoder = reader.into_decoder().map_err(err)?;
+    let (w, h) = decoder.dimensions();
+    if w == 0
+        || h == 0
+        || w > 16384
+        || h > 16384
+        || u64::from(w) * u64::from(h) > 40_000_000
+        || decoder.total_bytes() > 200_000_000
+    {
+        return Err("Image exceeds the 40 MP or 16,384 px limit.".into());
+    }
+    let orientation = decoder.orientation().map_err(err)?;
+    let mut img = DynamicImage::from_decoder(decoder).map_err(err)?;
+    img.apply_orientation(orientation);
+    if img.color().has_alpha() {
+        let mut bg = img.to_rgb8();
+        for (p, a) in bg.pixels_mut().zip(img.to_rgba8().pixels()) {
+            for c in &mut p.0 {
+                *c = ((*c as u16 * a[3] as u16) / 255) as u8;
+            }
+        }
+        return Ok(bg.into());
+    }
+    Ok(img)
+}
+fn jpeg(img: &DynamicImage) -> Result<Vec<u8>> {
+    let mut bytes = vec![];
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut bytes, 96)
+        .encode_image(&img.to_rgb8())
+        .map_err(err)?;
+    Ok(bytes)
+}
+fn read(app: &AppHandle, id: &str) -> Result<DynamicImage> {
+    if !valid(id) {
+        return Err("Invalid wallpaper identifier.".into());
+    }
+    if id.starts_with("user-") {
+        return decode(&fs::read(folder(app)?.join(format!("{id}.jpg"))).map_err(err)?);
+    }
+    let asset = app
+        .asset_resolver()
+        .get(format!("art/{id}.png"))
+        .ok_or("Artwork missing. Reinstall Stillvale.")?;
+    decode(asset.bytes())
+}
+async fn worker<T: Send + 'static>(f: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
+    tauri::async_runtime::spawn_blocking(f).await.map_err(err)?
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+struct Entry {
+    id: String,
+    title: String,
+    width: u32,
+    height: u32,
+}
+fn save_import(dir: &Path, file: &Path) -> Result<Entry> {
+    if fs::metadata(file).map_err(err)?.len() > 64 * 1024 * 1024 {
+        return Err("Choose a file smaller than 64 MiB.".into());
+    }
+    let img = decode(&fs::read(file).map_err(err)?)?;
+    let id = format!("user-{}", stamp()?);
+    let entry = Entry {
+        id: id.clone(),
+        title: file
+            .file_stem()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned(),
+        width: img.width(),
+        height: img.height(),
+    };
+    fs::write(dir.join(format!("{id}.jpg")), jpeg(&img)?).map_err(err)?;
+    fs::write(
+        dir.join(format!("{id}.json")),
+        serde_json::to_vec(&entry).map_err(err)?,
+    )
+    .map_err(err)?;
+    Ok(entry)
+}
+#[tauri::command]
+async fn import_image(app: AppHandle) -> Result<Option<Entry>> {
+    worker(move || {
+        let Some(file) = app
+            .dialog()
+            .file()
+            .add_filter("Wallpaper", &["jpg", "jpeg", "png"])
+            .blocking_pick_file()
+        else {
+            return Ok(None);
+        };
+        save_import(&folder(&app)?, &file.into_path().map_err(err)?).map(Some)
+    })
+    .await
+}
+#[tauri::command]
+async fn library(app: AppHandle) -> Result<Vec<Entry>> {
+    worker(move || {
+        let mut entries: Vec<Entry> = vec![];
+        for file in fs::read_dir(folder(&app)?).map_err(err)? {
+            let path = file.map_err(err)?.path();
+            if path.extension().is_some_and(|s| s == "json") {
+                entries.push(
+                    serde_json::from_slice(&fs::read(&path).map_err(err)?)
+                        .map_err(|_| format!("Damaged library record: {}", path.display()))?,
+                );
+            }
+        }
+        entries.sort_by(|a, b| b.id.cmp(&a.id));
+        Ok(entries)
+    })
+    .await
+}
+#[tauri::command]
+async fn preview(app: AppHandle, id: String, small: bool) -> Result<String> {
+    worker(move || {
+        let img = read(&app, &id)?;
+        let (w, h) = if small { (480, 300) } else { (2400, 1600) };
+        let pic = if img.width() > w || img.height() > h {
+            img.thumbnail(w, h)
+        } else {
+            img
+        };
+        Ok(format!(
+            "data:image/jpeg;base64,{}",
+            STANDARD.encode(jpeg(&pic)?)
+        ))
+    })
+    .await
+}
+fn render(img: DynamicImage, w: u32, h: u32, fit: bool) -> Result<DynamicImage> {
+    if w == 0 || h == 0 || w > 8192 || h > 8192 || u64::from(w) * u64::from(h) > 36_000_000 {
+        return Err("Unsupported display size. Choose a resolution up to 8K.".into());
+    }
+    if !fit {
+        let (a, b) = img.dimensions();
+        let scale = (a as f64 / w as f64).min(b as f64 / h as f64);
+        let (x, y) = (
+            ((scale * w as f64).round() as u32).clamp(1, a),
+            ((scale * h as f64).round() as u32).clamp(1, b),
+        );
+        return Ok(img.crop_imm((a - x) / 2, (b - y) / 2, x, y).resize_exact(
+            w,
+            h,
+            FilterType::Triangle,
+        ));
+    }
+    let scaled = img.resize(w, h, FilterType::Triangle);
+    let mut canvas = image::RgbImage::new(w, h);
+    image::imageops::overlay(
+        &mut canvas,
+        &scaled.to_rgb8(),
+        ((w - scaled.width()) / 2).into(),
+        ((h - scaled.height()) / 2).into(),
+    );
+    Ok(canvas.into())
+}
+#[tauri::command]
+async fn apply(app: AppHandle, id: String, width: u32, height: u32, fit: bool) -> Result<()> {
+    worker(move || {
+        let img = render(read(&app, &id)?, width, height, fit)?;
+        let dir = folder(&app)?.join("desktop");
+        fs::create_dir_all(&dir).map_err(err)?;
+        // Keep OS references valid across restarts without accumulating a copy per click.
+        let path = dir.join(format!(
+            "{}-{id}-{width}x{height}-{fit}.jpg",
+            env!("CARGO_PKG_VERSION")
+        ));
+        if !path.is_file() {
+            let tmp = dir.join(format!("{}.tmp", stamp()?));
+            fs::write(&tmp, jpeg(&img)?).map_err(err)?;
+            fs::rename(tmp, &path).map_err(err)?;
+        }
+        #[cfg(feature = "smoke-test")]
+        {
+            let output = decode(&fs::read(&path).map_err(err)?)?;
+            assert_eq!(output.dimensions(), (width, height));
+            println!("Verified native gallery and rendered {id} at {width}x{height}");
+            app.exit(0);
+            Ok(())
+        }
+        #[cfg(not(feature = "smoke-test"))]
+        desktop::set(&path)
+    })
+    .await
+}
+fn main() {
+    let builder = tauri::Builder::default();
+    #[cfg(feature = "smoke-test")]
+    let builder = builder
+        .on_page_load(|window, payload| {
+            if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
+                window.eval(include_str!("../tests/smoke.js")).unwrap();
+            }
+        })
+        .setup(|app| {
+            let handle = app.handle().clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_secs(25));
+                eprintln!("Timed out waiting for the gallery to render");
+                handle.exit(1);
+            });
+            Ok(())
+        });
+    builder
+        .plugin(tauri_plugin_dialog::init())
+        .invoke_handler(tauri::generate_handler![
+            library,
+            preview,
+            import_image,
+            apply
+        ])
+        .run(tauri::generate_context!())
+        .expect("Unable to launch Stillvale");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn catalog_decodes() {
+        let entries: Vec<serde_json::Value> =
+            serde_json::from_str(include_str!("../ui/catalog.json")).unwrap();
+        let mut ids = std::collections::HashSet::new();
+        assert!(entries.len() >= 4);
+        for item in &entries {
+            let id = item["id"].as_str().unwrap();
+            assert!(valid(id) && !id.starts_with("user-") && ids.insert(id));
+            assert!(!item["tags"].as_array().unwrap().is_empty());
+            for key in ["game", "title"] {
+                assert!(!item[key].as_str().unwrap().is_empty())
+            }
+            let img = decode(&fs::read(format!("ui/art/{id}.png")).unwrap()).unwrap();
+            assert!(img.width() > img.height());
+            assert!(include_str!("../ARTWORK.md").contains(&format!("{id}.png")));
+        }
+    }
+    #[test]
+    fn rejects_bad_input() {
+        assert!(!valid("../escape"));
+        assert!(!valid(""));
+        assert!(decode(b"fake.jpg").is_err());
+        assert!(render(DynamicImage::new_rgb8(1, 1), 0, 12, false).is_err());
+        assert!(render(DynamicImage::new_rgb8(1, 1), 8192, 8192, false).is_err());
+    }
+    #[test]
+    fn crop_and_fit() {
+        let img =
+            DynamicImage::ImageRgb8(image::RgbImage::from_pixel(8, 4, image::Rgb([255, 0, 0])));
+        let fill = render(img.clone(), 4, 8, false).unwrap();
+        assert_eq!(fill.dimensions(), (4, 8));
+        assert_eq!(fill.get_pixel(0, 0)[0], 255);
+        let fit = render(img.clone(), 4, 8, true).unwrap();
+        assert_eq!(fit.get_pixel(0, 0)[0], 0);
+        assert_eq!(fit.get_pixel(2, 4)[0], 255);
+        assert_eq!(
+            render(img, 3440, 1440, false).unwrap().dimensions(),
+            (3440, 1440)
+        );
+    }
+    #[test]
+    fn imports_png_and_jpeg() {
+        let dir = std::env::temp_dir().join(format!("stillvale-{}", stamp().unwrap()));
+        fs::create_dir(&dir).unwrap();
+        for ext in ["png", "jpg"] {
+            let path = dir.join(format!("a & b.{ext}"));
+            DynamicImage::new_rgb8(87, 41).save(&path).unwrap();
+            let record = save_import(&dir, &path).unwrap();
+            assert_eq!(record.title, "a & b");
+            let bytes = fs::read(dir.join(format!("{}.jpg", record.id))).unwrap();
+            assert_eq!(decode(&bytes).unwrap().dimensions(), (87, 41));
+            assert!(path.exists());
+        }
+        fs::remove_dir_all(dir).unwrap();
+    }
+}

@@ -1,0 +1,7 @@
+target/
+.DS_Store
+node_modules/
+dist/
+gen/
+icons/android/
+icons/ios/

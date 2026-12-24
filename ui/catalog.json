@@ -1,0 +1,26 @@
+[
+  {
+    "id": "maple",
+    "title": "The Last Maple",
+    "game": "Ghost of Tsushima",
+    "tags": ["Autumn", "Mountains", "Japan", "Samurai", "Forest", "Storm"]
+  },
+  {
+    "id": "ridge",
+    "title": "West of Sundown",
+    "game": "Red Dead Redemption",
+    "tags": ["Western", "Mountains", "Cowboy", "Sunset", "River"]
+  },
+  {
+    "id": "cove",
+    "title": "The Lost Sanctuary",
+    "game": "Uncharted",
+    "tags": ["Adventure", "Island", "Jungle", "Ruins", "Treasure"]
+  },
+  {
+    "id": "spire",
+    "title": "Midnight Sentinel",
+    "game": "Batman",
+    "tags": ["City", "Gothic", "Rain", "Night", "Rooftops"]
+  }
+]

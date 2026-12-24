@@ -17,7 +17,7 @@ Use the development steps in the README and open a focused pull request. Include
 }
 ```
 
-Optional fields include `aliases` (an array of search terms), `accent` (a light hex color for controls) and `focusY` (vertical banner crop position from 0 to 100 percent). For photographs the vertical crop also controls Fill screen. The game and category menus populate automatically. The preview identifies photographs and generated illustrations. Include searchable subjects in the other tags.
+Optional fields include `aliases` (an array of search terms), `accent` (a light hex color for controls) and `focusY` (vertical banner crop position from 0 to 100 percent). For photos and character illustrations the vertical crop sets the suggested Fill screen position. For character scenes include the fictional name in `character` and use `focusX` for horizontal framing on narrow displays. Keep both focus values between 0 and 100. The game and category menus populate automatically. The preview identifies photographs and generated illustrations. Include searchable subjects in the other tags.
 
 4. List the filename, author, provenance, applicable license and attribution in ARTWORK.md. Disclose generated content. Only submit material you can redistribute and license. Keep existing credits intact.
 5. Run the tests and check the large preview. Do not include local imports, development credentials or build products.

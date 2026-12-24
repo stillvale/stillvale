@@ -2,17 +2,22 @@
 
 A small offline desktop gallery for photographs and game-inspired illustrations. Browse by game or subject, search across titles and tags, favorite a scene, or bring your own images. The Rust and Tauri 2 app uses the operating system's webview. The entire collection ships inside the app. No account, telemetry, backend or runtime network access is needed.
 
-![Stillvale photography view showing Above the Clouds](docs/library.png)
-
-[Neuschwanstein Castle above the clouds](https://commons.wikimedia.org/wiki/File:Neuschwanstein_Castle_above_the_clouds.jpg) by Arto Teräs, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The screenshot shows a cropped preview. See [photo credits](ARTWORK.md) for the remaining thumbnails.
+![Stillvale library featuring No Way Back](docs/library.png)
 
 ## Inside the collection
 
-Stillvale opens in **Photos**. Its six real photographs are bundled at their original JPEG resolutions. The Last of Us collection pairs the overgrown railway at Klevan with two views inside an abandoned school in Pripyat. Hogwarts Legacy pairs Neuschwanstein in fog with the Glenfinnan Viaduct and Eilean Donan at dusk. These are real locations selected for their atmosphere. The names do not indicate official game art or exact game locations.
+The library contains 30 wallpapers across 13 games. **Characters** filters to six original AI-assisted illustrations, each pairing a fictional character with an environment. Select a game to see its character art, photographs and landscape illustrations together. Search by character, title, subject or game.
 
-Select the info icon beside the location to view the original title, photographer, source address and rights offline. Search for a photographer, location, game or subject. Use **Library** for all 24 wallpapers across 13 games, plus local imports. The 18 earlier AI illustrations remain accessible and are identified in the preview.
+| Character | Scene | Game inspiration |
+| --- | --- | --- |
+| Mara | No Way Back | The Last of Us |
+| Ivo | The Ninth Stair | Hogwarts Legacy |
+| Sora | Cut the Wire | Valorant |
+| Veyra | Oath of Winter | League of Legends |
+| Hale | Radio Silence | Call of Duty: Modern Warfare |
+| Ren | Wind in the Reeds | Ghost of Tsushima |
 
-Open **Games** to choose a collection. Valorant, League of Legends, Call of Duty: Modern Warfare, Ghost of Tsushima, Red Dead Redemption, Uncharted and Batman each have two scenes. Elden Ring, Cyberpunk 2077, God of War and Subnautica each have one. These original interpretations use no official artwork.
+Open **Photos** for the six photographs in their original JPEG resolutions. The info icon beside the location shows the photographer, source and terms offline. See [artwork credits](ARTWORK.md) for all images. The 18 earlier illustrations are available in Library. None of the images are official game assets.
 
 ![Stillvale game collections](docs/games.png)
 
@@ -34,7 +39,9 @@ The Mac build is ad hoc signed and unnotarized. Windows builds lack a publisher 
 
 Choose a thumbnail to change the banner. The expand button opens an unobstructed preview of the whole image. Click or press Escape to close. Use the heart to save a favorite locally. Search terms combine across title, game and categories. Try `rain night` or `mountains autumn`.
 
-**Set wallpaper** renders to the pixel dimensions reported by the screen containing the window, up to 8192 pixels per side and 36 MP. Fill screen uses a vertical focal point for each photograph and centers other images. Fit image preserves the whole picture with black borders as needed. The banner is a wide crop. The 18 illustrated PNGs are 1672 × 941, so high-resolution output is resampled. Move the window onto the target screen before applying. The app does not offer independent monitor assignments or restore the previous wallpaper.
+**Set wallpaper** renders to the pixel dimensions reported by the screen containing the window, up to 8192 pixels per side and 36 MP. The sliders button opens **Desktop preview**. Fill screen crops to the display. Adjust the visible area with the slider, then choose Done to save the position for that image and screen size. Reset restores the suggested crop. Escape cancels changes. Fit image preserves the whole picture with black borders as needed. The banner is a wide crop. The 24 illustrated PNGs are 1672 × 941, so high-resolution output is resampled. Move the window onto the target screen before applying. The app does not offer independent monitor assignments or restore the previous wallpaper.
+
+![Desktop framing controls](docs/framing.png)
 
 **Import** accepts one JPEG or PNG at a time, up to 64 MiB, 40 MP and 16,384 pixels per side with a 200 MB decoded data limit. The original stays untouched. Stillvale honors orientation and stores a high-quality JPEG copy with transparency flattened onto black. Filter by **My imports** to find it again. The interface stores favorites in webview local storage.
 
@@ -92,6 +99,6 @@ For a manual end-to-end test, record the current background, import a JPEG and a
 
 ### Release and contribute
 
-Pushes and pull requests run the Rust and browser tests and build all three packages. To publish, align Cargo.toml, Cargo.lock and tauri.conf.json versions, then push a matching tag such as `v0.3.0`. The workflow creates a GitHub Release with all packages and SHA-256 checksums after all builds succeed.
+Pushes and pull requests run the Rust and browser tests and build all three packages. To publish, align Cargo.toml, Cargo.lock and tauri.conf.json versions, then push a matching tag such as `v0.4.0`. The workflow creates a GitHub Release with all packages and SHA-256 checksums after all builds succeed.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the catalog format and [ARTWORK.md](ARTWORK.md) for individual credits and rights. Code is [MIT licensed](LICENSE). This independent project is unaffiliated with game studios or publishers.

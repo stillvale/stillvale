@@ -1,7 +1,8 @@
 const $ = (id) => document.getElementById(id);
 const invoke = (name, args) => window.__TAURI__.core.invoke(name, args);
 const saved = new Set(JSON.parse(localStorage.getItem("favorites") || "[]"));
-let photoView = true,
+let photoView = false,
+  castOnly = false,
   gamesView = false,
   results = [],
   items = [],
@@ -62,6 +63,7 @@ function render() {
   results = items.filter(
     (i) =>
       (!photoView || i.photo) &&
+      (!castOnly || i.character) &&
       (!favorites || saved.has(i.id)) &&
       (gamesView || !$("games").value || i.game === $("games").value) &&
       (gamesView || !$("tags").value || i.tags.includes($("tags").value)) &&
@@ -69,6 +71,7 @@ function render() {
         [
           i.title,
           i.game,
+          i.character,
           i.photo?.location,
           i.photo?.author,
           ...i.tags,
@@ -79,6 +82,8 @@ function render() {
           .includes(w),
       ),
   );
+  $("cast").hidden = gamesView || photoView;
+  $("cast").setAttribute("aria-pressed", castOnly);
   $("photos").setAttribute("aria-pressed", photoView);
   $("all").setAttribute("aria-pressed", !favorites && !gamesView && !photoView);
   $("browse").setAttribute("aria-pressed", gamesView);
@@ -178,21 +183,23 @@ function select(item) {
     ? item.photo.location
     : item.local
       ? "Personal"
-      : "AI illustration";
+      : item.character
+        ? item.character + " · Character art"
+        : "AI illustration";
   $("credit").hidden = !item.photo;
   $("credit").querySelector("span").textContent = item.photo?.author || "";
   $("art").alt = item.title;
   $("art").style.objectPosition = "50% " + (item.focusY ?? 50) + "%";
   $("art").removeAttribute("src");
   $("dims").textContent = "Loading…";
-  $("zoom").disabled = $("apply").disabled = true;
+  $("frame").disabled = $("zoom").disabled = $("apply").disabled = true;
   $("art").onload = () => {
     $("dims").textContent =
       (item.width || $("art").naturalWidth) +
       " × " +
       (item.height || $("art").naturalHeight);
     if ($("viewer").open) updatePreview();
-    $("zoom").disabled = false;
+    $("frame").disabled = $("zoom").disabled = false;
     $("apply").disabled = working;
   };
   $("art").onerror = () => fail("Image unavailable. Check the local library.");
@@ -213,6 +220,7 @@ $("shuffle").onclick = () =>
 document.addEventListener("keydown", (e) => {
   if (
     $("details").open ||
+    $("framing").open ||
     e.target.matches("input,select") ||
     e.altKey ||
     e.metaKey ||
@@ -250,6 +258,7 @@ $("credit").onclick = () => {
   $("details").showModal();
 };
 function reset(fav = false, browse = false, photos = false) {
+  castOnly = false;
   photoView = photos;
   filters();
   gamesView = browse;
@@ -259,6 +268,10 @@ function reset(fav = false, browse = false, photos = false) {
   $("games").value = $("tags").value = $("search").value = "";
   render();
 }
+$("cast").onclick = () => {
+  castOnly = !castOnly;
+  render();
+};
 $("photos").onclick = () => reset(false, false, true);
 $("all").onclick = $("reset").onclick = () => reset();
 $("browse").onclick = () => reset(false, true);
@@ -307,6 +320,62 @@ function screenSize() {
     height: Math.round(screen.height * devicePixelRatio),
   };
 }
+function framing() {
+  const { width, height } = screenSize();
+  const art = $("art");
+  const ratio =
+    (current.width || art.naturalWidth) / (current.height || art.naturalHeight);
+  const horizontal = ratio > width / height;
+  const key = "frame:" + current.id + ":" + width + "x" + height;
+  const preferred = horizontal
+    ? (current.focusX ?? 50)
+    : current.photo || current.character
+      ? (current.focusY ?? 50)
+      : 50;
+  return {
+    width,
+    height,
+    key,
+    horizontal,
+    preferred,
+    focus: Number(localStorage.getItem(key) ?? preferred),
+    cropped: Math.abs(ratio - width / height) > 0.002,
+  };
+}
+function updateFrame() {
+  const fit = $("mode").value === "fit";
+  const img = $("proof").firstElementChild;
+  img.style.objectFit = fit ? "contain" : "cover";
+  img.style.objectPosition = ($("focus").value + "% ").repeat(2);
+  const disabled = fit || !framing().cropped;
+  $("focus").disabled = $("recenter").disabled = disabled;
+}
+$("frame").onclick = () => {
+  const { width, height, horizontal, focus } = framing();
+  $("frame-title").textContent =
+    "Desktop preview  ·  " + width + " × " + height;
+  $("proof").style.width =
+    Math.min(innerWidth * 0.82, (innerHeight * 0.69 * width) / height) + "px";
+  $("proof").style.aspectRatio = width + "/" + height;
+  $("proof").firstElementChild.src = $("art").src;
+  $("offset").firstElementChild.textContent = horizontal
+    ? "Left / right"
+    : "Up / down";
+  $("focus").value = focus;
+  $("mode").value = $("fit").value;
+  updateFrame();
+  $("framing").showModal();
+};
+$("mode").onchange = $("focus").oninput = updateFrame;
+$("recenter").onclick = () => {
+  $("focus").value = framing().preferred;
+  updateFrame();
+};
+$("saveFrame").onclick = () => {
+  localStorage.setItem(framing().key, $("focus").value);
+  $("fit").value = $("mode").value;
+  $("framing").close();
+};
 $("apply").onclick = async () => {
   const item = current;
   working = $("apply").disabled = true;
@@ -315,6 +384,7 @@ $("apply").onclick = async () => {
     await invoke("apply", {
       id: item.id,
       ...screenSize(),
+      focus: $("fit").value === "fit" ? 50 : framing().focus,
       fit: $("fit").value === "fit",
     });
     notice("Wallpaper set to " + item.title);

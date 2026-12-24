@@ -35,6 +35,33 @@ const path = require("node:path");
     );
     if (process.env.SCREENSHOT)
       await p.screenshot({ path: "docs/library.png", fullPage: false });
+    assert.equal(await p.textContent("#heading"), "Wallpapers");
+    await p.click("#cast");
+    assert.equal(await p.locator(".card").count(), 6);
+    if (process.env.SCREENSHOT) {
+      await p.waitForFunction(() =>
+        [...document.querySelectorAll(".card img")].every(
+          (i) => i.naturalWidth > 0,
+        ),
+      );
+      await p.screenshot({ path: "docs/characters.png", fullPage: true });
+    }
+    await p.fill("#search", "Mara");
+    assert.equal(await p.textContent("#game"), "The Last of Us");
+    await p.click("#frame");
+    await p.locator("#focus").fill("72");
+    if (process.env.SCREENSHOT)
+      await p.screenshot({ path: "docs/framing.png" });
+    await p.click("#saveFrame");
+    await p.click("#apply");
+    assert.equal(await p.evaluate(() => window.requested.focus), 72);
+    await p.reload();
+    await p.waitForSelector(".card");
+    await p.click("#frame");
+    assert.equal(await p.inputValue("#focus"), "72");
+    await p.click("#recenter");
+    await p.click("#saveFrame");
+    await p.click("#photos");
     assert.equal(await p.textContent("#heading"), "Photography");
     await p.click("#credit");
     assert.match(await p.textContent("#details"), /Arto Teräs/);
@@ -72,7 +99,7 @@ const path = require("node:path");
     assert.equal(await p.textContent("h1"), first);
     await p.waitForFunction(
       () =>
-        document.querySelector("dialog img").alt ===
+        document.querySelector("#viewer img").alt ===
         document.querySelector("h1").textContent,
     );
     await p.keyboard.press("Escape");
@@ -106,6 +133,7 @@ const path = require("node:path");
     assert.deepEqual(await p.evaluate(() => window.requested), {
       id: "cove",
       fit: true,
+      focus: 50,
       width: 1120,
       height: 790,
     });

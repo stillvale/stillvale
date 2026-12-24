@@ -658,3 +658,99 @@ dialog button {
     width: 91px;
   }
 }
+#frame {
+  background: #10131da8;
+  backdrop-filter: blur(14px);
+  width: 44px;
+  justify-content: center;
+  padding: 0;
+  border-color: #ffffff40;
+}
+#frame:hover {
+  background: #14141d;
+}
+#cast {
+  margin-left: auto;
+  height: 34px;
+  font-size: 13px;
+}
+#cast[aria-pressed="true"],
+#saveFrame {
+  background: var(--lilac);
+  color: #13131b;
+}
+#cast:not([hidden]) + #games {
+  margin-left: 0;
+}
+.caption {
+  max-width: calc(100% - 415px);
+}
+#framing {
+  background: #191a20;
+  border-radius: 18px;
+  padding: 20px;
+  width: max-content;
+  height: max-content;
+  max-width: 95vw;
+  max-height: 96vh;
+}
+#framing::backdrop {
+  background: #05070ad9;
+  backdrop-filter: blur(10px);
+}
+#framing h2 {
+  font-size: 16px;
+  font-weight: 500;
+  text-align: center;
+  letter-spacing: 0;
+}
+#proof {
+  margin: 16px auto;
+  background: black;
+  overflow: hidden;
+  border-radius: 8px;
+}
+#proof img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#tools,
+#offset {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  justify-content: center;
+}
+#offset {
+  font-size: 13px;
+  color: #c1c1ca;
+}
+#focus {
+  accent-color: var(--lilac);
+  width: clamp(100px, 16vw, 240px);
+}
+#tools button {
+  position: static;
+  font-size: 14px;
+  border-radius: 9px;
+  width: auto;
+  padding: 0 14px;
+}
+@media (max-width: 930px) {
+  .caption {
+    max-width: calc(100% - 370px);
+  }
+  .caption h1 {
+    font-size: 30px;
+  }
+  .actions {
+    gap: 6px;
+  }
+  #apply {
+    padding: 0 13px;
+  }
+  .meta {
+    font-size: 12px;
+  }
+}

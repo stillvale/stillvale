@@ -1,5 +1,71 @@
 [
   {
+    "id": "cast-crossing",
+    "title": "No Way Back",
+    "character": "Mara",
+    "game": "The Last of Us",
+    "tags": ["Survival", "City", "Rain", "Ruins"],
+    "aliases": ["tlou", "last of us"],
+    "accent": "#efc486",
+    "focusX": 65,
+    "focusY": 7
+  },
+  {
+    "id": "cast-rook",
+    "title": "The Ninth Stair",
+    "character": "Ivo",
+    "game": "Hogwarts Legacy",
+    "tags": ["Magic", "Castle", "Student", "Night"],
+    "aliases": ["hogwarts", "wizarding", "hl"],
+    "accent": "#b7ceff",
+    "focusX": 76,
+    "focusY": 6
+  },
+  {
+    "id": "cast-vector",
+    "title": "Cut the Wire",
+    "character": "Sora",
+    "game": "Valorant",
+    "tags": ["Tactical", "Agent", "Neon", "City"],
+    "aliases": [],
+    "accent": "#91efe9",
+    "focusX": 68,
+    "focusY": 15
+  },
+  {
+    "id": "cast-sentinel",
+    "title": "Oath of Winter",
+    "character": "Veyra",
+    "game": "League of Legends",
+    "tags": ["Fantasy", "Knight", "Snow", "Magic"],
+    "aliases": ["lol"],
+    "accent": "#f4d797",
+    "focusX": 76,
+    "focusY": 12
+  },
+  {
+    "id": "cast-static",
+    "title": "Radio Silence",
+    "character": "Hale",
+    "game": "Call of Duty: Modern Warfare",
+    "tags": ["Military", "Tactical", "Night", "Storm"],
+    "aliases": ["cod", "mw", "military"],
+    "accent": "#ffac9e",
+    "focusX": 76,
+    "focusY": 18
+  },
+  {
+    "id": "cast-reeds",
+    "title": "Wind in the Reeds",
+    "character": "Ren",
+    "game": "Ghost of Tsushima",
+    "tags": ["Samurai", "Japan", "Autumn", "Storm"],
+    "aliases": [],
+    "accent": "#ffae9a",
+    "focusX": 66,
+    "focusY": 12
+  },
+  {
     "id": "photo-castle",
     "title": "Above the Clouds",
     "game": "Hogwarts Legacy",

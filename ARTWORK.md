@@ -19,6 +19,12 @@ Each listed PNG was generated specifically for Stillvale with OpenAI image gener
 
 | File | Title | Subject | License |
 | --- | --- | --- | --- |
+| [cast-crossing.png](ui/art/cast-crossing.png) | No Way Back | Mara — A survivor looks back across a flooded avenue | MIT |
+| [cast-rook.png](ui/art/cast-rook.png) | The Ninth Stair | Ivo — A student conjures a paper bird above a mountain academy | MIT |
+| [cast-vector.png](ui/art/cast-vector.png) | Cut the Wire | Sora — A sprinter clears a coastal tram terminal | MIT |
+| [cast-sentinel.png](ui/art/cast-sentinel.png) | Oath of Winter | Veyra — A knight guards a mountain capital | MIT |
+| [cast-static.png](ui/art/cast-static.png) | Radio Silence | Hale — A rescue operator listens for a transmission at the port | MIT |
+| [cast-reeds.png](ui/art/cast-reeds.png) | Wind in the Reeds | Ren — A warrior watches the sea above a coastal temple | MIT |
 | [maple.png](ui/art/maple.png) | The Last Maple | A traveling samurai beneath the autumn canopy | MIT |
 | [ridge.png](ui/art/ridge.png) | West of Sundown | A lone rider above a winding river | MIT |
 | [cove.png](ui/art/cove.png) | The Lost Sanctuary | A tropical lagoon and ancient treasure | MIT |

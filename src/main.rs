@@ -178,19 +178,6 @@ async fn preview(app: AppHandle, id: String, small: bool) -> Result<String> {
     })
     .await
 }
-fn focal_height(id: &str) -> u32 {
-    if !id.starts_with("photo-") {
-        return 50;
-    }
-    let entries: Vec<serde_json::Value> =
-        serde_json::from_str(include_str!("../ui/catalog.json")).unwrap_or_default();
-    entries
-        .iter()
-        .find(|e| e["id"] == id)
-        .and_then(|e| e["focusY"].as_u64())
-        .unwrap_or(50)
-        .min(100) as u32
-}
 fn render(img: DynamicImage, w: u32, h: u32, fit: bool, focus: u32) -> Result<DynamicImage> {
     if w == 0 || h == 0 || w > 8192 || h > 8192 || u64::from(w) * u64::from(h) > 36_000_000 {
         return Err("Unsupported display size. Choose a resolution up to 8K.".into());
@@ -203,7 +190,12 @@ fn render(img: DynamicImage, w: u32, h: u32, fit: bool, focus: u32) -> Result<Dy
             ((scale * h as f64).round() as u32).clamp(1, b),
         );
         return Ok(img
-            .crop_imm((a - x) / 2, (b - y) * focus.min(100) / 100, x, y)
+            .crop_imm(
+                (a - x) * focus.min(100) / 100,
+                (b - y) * focus.min(100) / 100,
+                x,
+                y,
+            )
             .resize_exact(w, h, FilterType::Triangle));
     }
     let scaled = img.resize(w, h, FilterType::Triangle);
@@ -217,14 +209,22 @@ fn render(img: DynamicImage, w: u32, h: u32, fit: bool, focus: u32) -> Result<Dy
     Ok(canvas.into())
 }
 #[tauri::command]
-async fn apply(app: AppHandle, id: String, width: u32, height: u32, fit: bool) -> Result<()> {
+async fn apply(
+    app: AppHandle,
+    id: String,
+    width: u32,
+    height: u32,
+    fit: bool,
+    focus: u32,
+) -> Result<()> {
     worker(move || {
-        let img = render(read(&app, &id)?, width, height, fit, focal_height(&id))?;
+        let focus = if fit { 50 } else { focus.min(100) };
+        let img = render(read(&app, &id)?, width, height, fit, focus)?;
         let dir = folder(&app)?.join("desktop");
         fs::create_dir_all(&dir).map_err(err)?;
         // Keep OS references valid across restarts without accumulating a copy per click.
         let path = dir.join(format!(
-            "{}-{id}-{width}x{height}-{fit}.jpg",
+            "{}-{id}-{width}x{height}-{fit}-{focus}.jpg",
             env!("CARGO_PKG_VERSION")
         ));
         if !path.is_file() {
@@ -316,11 +316,14 @@ mod tests {
         let gradient = DynamicImage::ImageRgb8(image::RgbImage::from_fn(10, 10, |_, y| {
             image::Rgb([y as u8, 0, 0])
         }));
-        assert_eq!(focal_height("photo-leaf"), 100);
-        assert_eq!(focal_height("user-123"), 50);
+        let horizontal = DynamicImage::ImageRgb8(image::RgbImage::from_fn(10, 10, |x, _| {
+            image::Rgb([x as u8, 0, 0])
+        }));
         for (focus, expected) in [(0, 0), (50, 4), (100, 8)] {
             let wallpaper = render(gradient.clone(), 10, 2, false, focus).unwrap();
-            assert_eq!(wallpaper.get_pixel(0, 0)[0], expected)
+            assert_eq!(wallpaper.get_pixel(0, 0)[0], expected);
+            let portrait = render(horizontal.clone(), 2, 10, false, focus).unwrap();
+            assert_eq!(portrait.get_pixel(0, 0)[0], expected);
         }
     }
     #[test]

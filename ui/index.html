@@ -36,8 +36,8 @@
         >Stillvale</strong
       >
       <nav>
-        <button id="photos" aria-pressed="true">Photos</button
-        ><button id="all">Library</button><button id="browse">Games</button
+        <button id="all" aria-pressed="true">Library</button
+        ><button id="photos">Photos</button><button id="browse">Games</button
         ><button id="favs">Favorites</button>
       </nav>
       <label class="search"
@@ -105,6 +105,14 @@
           </div>
         </div>
         <div class="actions">
+          <button id="frame" aria-label="Adjust framing" title="Adjust framing">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 6h5m4 0h9M3 18h10m4 0h4M3 12h13m4 0h1" />
+              <circle cx="10" cy="6" r="2" />
+              <circle cx="18" cy="12" r="2" />
+              <circle cx="15" cy="18" r="2" />
+            </svg>
+          </button>
           <select id="fit" aria-label="Image sizing">
             <option value="fill">Fill screen</option>
             <option value="fit">Fit image</option>
@@ -117,6 +125,7 @@
       <section class="row">
         <h2 id="heading">Wallpapers</h2>
         <span id="count"></span>
+        <button id="cast" aria-pressed="false">Characters</button>
         <select id="games" aria-label="Game">
           <option value="">All games</option>
         </select>
@@ -131,6 +140,21 @@
         <button id="reset">Show library</button>
       </section>
     </main>
+    <dialog id="framing" aria-labelledby="frame-title">
+      <h2 id="frame-title">Desktop framing</h2>
+      <div id="proof"><img alt="Desktop preview" /></div>
+      <div id="tools">
+        <select id="mode" aria-label="Frame mode">
+          <option value="fill">Fill screen</option>
+          <option value="fit">Fit image</option>
+        </select>
+        <label id="offset"
+          ><span>Position</span
+          ><input id="focus" type="range" min="0" max="100" step="1"
+        /></label>
+        <button id="recenter">Reset</button><button id="saveFrame">Done</button>
+      </div>
+    </dialog>
     <dialog id="details" aria-labelledby="photo-title">
       <form method="dialog"><button aria-label="Close details">×</button></form>
       <small>PHOTOGRAPHY</small>

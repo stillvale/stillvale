@@ -3,7 +3,10 @@ param([Parameter(Mandatory)][string]$Path)
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $element = [Windows.Automation.AutomationElement]
-$type = [Windows.Automation.ControlType]
+Add-Type -Namespace Native -Name User32 -MemberDefinition @'
+[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+public static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr wParam, string lParam);
+'@
 
 function Find($root, [hashtable]$properties) {
     $conditions = [Windows.Automation.Condition[]]@($properties.GetEnumerator() | ForEach-Object {
@@ -19,7 +22,9 @@ function Find($root, [hashtable]$properties) {
 }
 
 $dialog = Find $element::RootElement @{ ClassName = "#32770" }
-$name = Find $dialog @{ AutomationId = "1148"; ControlType = $type::Edit }
-$name.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($Path)
-$open = Find $dialog @{ AutomationId = "1"; ControlType = $type::Button }
-$open.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+$name = Find $dialog @{ AutomationId = "1148"; ClassName = "Edit" }
+$open = Find $dialog @{ AutomationId = "1"; ClassName = "Button" }
+$setText = 0x000C
+$click = 0x00F5
+[void][Native.User32]::SendMessage($name.Current.NativeWindowHandle, $setText, 0, $Path)
+[void][Native.User32]::SendMessage($open.Current.NativeWindowHandle, $click, 0, $null)

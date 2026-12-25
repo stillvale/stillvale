@@ -23,59 +23,129 @@ jobs:
         with: { name: Stillvale-Windows-x64, run-id: "${{ env.OLD_RUN }}", github-token: "${{ github.token }}" }
       - run: npm install --no-save --package-lock=false playwright@1.56.1
       - run: |
-          (Get-CimInstance Win32_OperatingSystem).Caption
-          Start-Process -Wait ./Stillvale-Windows-x64.exe /S
-          Get-ChildItem "$env:LOCALAPPDATA\Stillvale"
-      - name: diagnose
+          "$((Get-FileHash Stillvale-Windows-x64.exe).Hash.ToLower())  Stillvale-Windows-x64.exe" | Set-Content SHA256SUMS
+          "STILLVALE_URL=file:///$($PWD.Path.Replace('\','/'))" >> $env:GITHUB_ENV
+      - name: install.ps1 in Windows PowerShell
         shell: powershell
         run: |
-          foreach ($k in 'HKLM:\SOFTWARE\WOW6432Node','HKLM:\SOFTWARE','HKCU:\SOFTWARE') { "$k pv=" + (Get-ItemProperty "$k\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" -ErrorAction SilentlyContinue).pv }
-          Get-ChildItem "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application","$env:windir\System32\Microsoft-Edge-WebView" -ErrorAction SilentlyContinue | Select-Object -First 5 FullName
-          $n = Start-Process node -ArgumentList 'tests/native.cjs',"$env:LOCALAPPDATA\Stillvale\stillvale.exe" -PassThru -NoNewWindow -RedirectStandardError err.txt -RedirectStandardOutput out.txt
-          Start-Sleep 25
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
+          Get-Content -Raw install.ps1 | Invoke-Expression
+          Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* | Where-Object DisplayName -eq Stillvale | Select-Object DisplayName, DisplayVersion
+          Get-ChildItem -Recurse "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Filter Stillvale* | Select-Object FullName
+      - name: install.ps1 update in PowerShell 7
+        run: Get-Content -Raw install.ps1 | Invoke-Expression
+      - name: install.ps1 rejects a damaged download
+        run: |
+          mkdir bad | Out-Null; "junk" | Set-Content bad/Stillvale-Windows-x64.exe; Copy-Item SHA256SUMS bad/
+          $env:STILLVALE_URL += "/bad"
+          try { Get-Content -Raw install.ps1 | Invoke-Expression; exit 1 } catch { "rejected: $_" }
+          $env:STILLVALE_URL += "/none"
+          try { Get-Content -Raw install.ps1 | Invoke-Expression; exit 1 } catch { "rejected: $_"; exit 0 }
+      - name: probe
+        shell: powershell
+        run: |
+          $exe = "$env:LOCALAPPDATA\Stillvale\stillvale.exe"; $flag = '--remote-debugging-port=9222'
+          function Probe($label) {
+            $p = Start-Process $exe -PassThru; Start-Sleep 12
+            try { $r = (Invoke-WebRequest -UseBasicParsing http://127.0.0.1:9222/json/version -TimeoutSec 3).StatusCode } catch { $r = $_.Exception.Message }
+            "PROBE $label -> $r"; Stop-Process -Id $p.Id -ErrorAction SilentlyContinue; Start-Sleep 3
+          }
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = $flag; Probe env
+          Remove-Item env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS
+          foreach ($root in 'HKCU','HKLM') {
+            $k = "${root}:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+            New-Item -Force $k | Out-Null; Set-ItemProperty $k 'stillvale.exe' $flag; Probe $root
+            Remove-Item $k
+          }
+      - name: native test with registry override
+        run: |
+          reg add HKLM\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments /v stillvale.exe /d --remote-debugging-port=9222 /f
+          node tests/native.cjs "$env:LOCALAPPDATA\Stillvale\stillvale.exe"
+      - if: always()
+        shell: powershell
+        run: |
+          (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 3
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
           $i = New-Object Drawing.Bitmap $b.Width, $b.Height
           [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
           $i.Save("$PWD\desktop.png")
-          Get-CimInstance Win32_Process -Filter "Name='stillvale.exe' or Name='msedgewebview2.exe'" | ForEach-Object { "$($_.ProcessId) $($_.Name) $(([string]$_.CommandLine).Substring(0,[Math]::Min(700,([string]$_.CommandLine).Length)))" } | Select-Object -First 4
-          netstat -ano | Select-String ':9222'
-          Get-ChildItem -Recurse "$env:LOCALAPPDATA\studio.stillvale.desktop" -Depth 2 -ErrorAction SilentlyContinue | Select-Object -First 25 FullName | Format-Table -HideTableHeaders
-          $A = [Windows.Automation.AutomationElement]
-          $c = New-Object Windows.Automation.PropertyCondition($A::ProcessIdProperty, [int](Get-Process stillvale).Id)
-          "--- tree"
-          $A::RootElement.FindAll('Descendants', $c) | ForEach-Object { $x=$_.Current; "$($x.ControlType.ProgrammaticName) id=$($x.AutomationId) class=$($x.ClassName) name=$($x.Name)" } | Select-Object -First 120
-          $n.WaitForExit(90000) | Out-Null
-          Get-Content out.txt, err.txt
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "desktop-${{ matrix.os }}", path: desktop.png }
-  linux:
-    strategy:
-      fail-fast: false
-      matrix:
-        image: ["debian:13"]
-    runs-on: ubuntu-24.04
-    container: ${{ matrix.image }}
-    timeout-minutes: 15
-    env:
-      DEBIAN_FRONTEND: noninteractive
+  no-webview2:
+    runs-on: windows-2022
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/download-artifact@v4
+        with: { name: Stillvale-Windows-x64, run-id: "51814685026", github-token: "${{ github.token }}" }
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - run: |
+          "$((Get-FileHash Stillvale-Windows-x64.exe).Hash.ToLower())  Stillvale-Windows-x64.exe" | Set-Content SHA256SUMS
+          "STILLVALE_URL=file:///$($PWD.Path.Replace('\','/'))" >> $env:GITHUB_ENV
+          Get-Item Stillvale-Windows-x64.exe | Select-Object Length
+      - name: scenarios
+        shell: powershell
+        run: |
+          $hosts = "$env:windir\System32\drivers\etc\hosts"; $app = "$env:LOCALAPPDATA\Stillvale"
+          $key = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          function Runtime { "WebView2: '$((Get-ItemProperty $key -ErrorAction SilentlyContinue).pv)' app installed: $(Test-Path $app\stillvale.exe)" }
+          function Install { try { Get-Content -Raw install.ps1 | Invoke-Expression } catch { "FAILED: $_" } }
+          Copy-Item $hosts hosts.bak
+          "0.0.0.0 go.microsoft.com" | Add-Content $hosts; ipconfig /flushdns | Out-Null
+          "== offline, WebView2 present"; Runtime; Install; Runtime
+          Start-Process "$app\uninstall.exe" /S -Wait; Start-Sleep 5; Runtime
+          $setup = Get-ChildItem "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application\*\Installer\setup.exe" | Select-Object -First 1
+          Start-Process -Wait $setup.FullName '--uninstall --msedgewebview --system-level --force-uninstall'
+          "== offline, WebView2 missing"; Runtime; Install; Runtime
+          Copy-Item hosts.bak $hosts -Force; ipconfig /flushdns | Out-Null
+          "== online, WebView2 missing"; Runtime; Install; Runtime
+      - name: native test
+        env: { WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=9222" }
+        run: |
+          reg add HKLM\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments /v stillvale.exe /d --remote-debugging-port=9222 /f
+          node tests/native.cjs "$env:LOCALAPPDATA\Stillvale\stillvale.exe"
+  cli-linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
         with: { name: Stillvale-Linux-x64, run-id: "${{ env.OLD_RUN }}", github-token: "${{ github.token }}" }
       - run: |
-          apt-get update -qq
-          apt-get install -y -qq --no-install-recommends ./Stillvale-Linux-x64.deb \
-            cinnamon-desktop-data dbus dconf-gsettings-backend fonts-dejavu-core \
-            gsettings-desktop-schemas libglib2.0-bin libxfconf-0-3 mate-desktop-common \
-            openbox plasma-desktop plasma-workspace procps webkit2gtk-driver xauth \
-            xdotool xfconf xvfb >/dev/null
-          dpkg -s plasma-workspace | grep Version
-          ldd /usr/bin/stillvale 2>&1 | grep -i "not found" || echo "libraries resolved"
+          sha256sum Stillvale-* > SHA256SUMS
+          export STILLVALE_URL=file://$PWD
+          id -un; cat install.sh | sh; dpkg -s stillvale | grep -E 'Status|Version'
+          echo "--- again"; cat install.sh | sh | tail -3
+          echo "--- damaged"; echo junk >> Stillvale-Linux-x64.deb; ! sh install.sh
+          ls -d /tmp/tmp.* 2>/dev/null || echo "no leftovers"
+  cli-debian:
+    runs-on: ubuntu-24.04
+    container: debian:13
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: Stillvale-Linux-x64, run-id: "${{ env.OLD_RUN }}", github-token: "${{ github.token }}" }
       - run: |
-          failed=
-          for d in GNOME KDE XFCE MATE X-Cinnamon; do tests/linux.sh $d || failed="$failed $d"; done
-          echo "failed:$failed"; [ -z "$failed" ]
+          apt-get update -qq && apt-get install -y -qq curl >/dev/null
+          sha256sum Stillvale-* > SHA256SUMS
+          STILLVALE_URL=file://$PWD sh < install.sh | tail -4; dpkg -s stillvale | grep -E 'Status|Version'
+  cli-macos:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: Stillvale-macOS-arm64, run-id: "${{ env.OLD_RUN }}", github-token: "${{ github.token }}" }
+      - run: |
+          shasum -a 256 Stillvale-* > SHA256SUMS
+          export STILLVALE_URL=file://$PWD
+          cat install.sh | sh; echo "--- again"; cat install.sh | sh
+          codesign --verify --strict --deep /Applications/Stillvale.app && xattr -l /Applications/Stillvale.app
+          open /Applications/Stillvale.app; sleep 12; pgrep -lx stillvale; screencapture -x desktop.png
+          echo "--- damaged"; echo junk >> Stillvale-macOS-arm64.zip; ! sh install.sh; ls -d /Applications/Stillvale.app
+      - uses: actions/upload-artifact@v4
+        with: { name: desktop-macos, path: desktop.png }

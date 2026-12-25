@@ -57,12 +57,7 @@ async function until(what, check, seconds = 60) {
 
 async function webview2() {
   const { chromium } = require("playwright");
-  const child = spawn(app, {
-    env: {
-      ...process.env,
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=9222",
-    },
-  });
+  const child = spawn(app);
   const page = await until("the app window", async () => {
     assert.equal(child.exitCode, null, "Stillvale exited early");
     const browser = await chromium.connectOverCDP("http://127.0.0.1:9222");

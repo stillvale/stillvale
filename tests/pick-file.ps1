@@ -21,7 +21,8 @@ function Find($root, [hashtable]$properties) {
     throw "Not found: $($properties | Out-String)"
 }
 
-$dialog = Find $element::RootElement @{ ClassName = "#32770" }
+# Other programs can have dialogs open too.
+$dialog = Find $element::RootElement @{ ClassName = "#32770"; ProcessId = (Get-Process stillvale).Id }
 $name = Find $dialog @{ AutomationId = "1148"; ClassName = "Edit" }
 $open = Find $dialog @{ AutomationId = "1"; ClassName = "Button" }
 $setText = 0x000C

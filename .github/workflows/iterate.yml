@@ -1,0 +1,94 @@
+name: Temporary iteration
+on:
+  push:
+    branches: [test/native-smoke]
+permissions:
+  contents: read
+  actions: read
+env:
+  OLD_RUN: "51810462869"
+jobs:
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: Stillvale-Windows-x64, run-id: "${{ env.OLD_RUN }}", github-token: "${{ github.token }}" }
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - run: |
+          (Get-CimInstance Win32_OperatingSystem).Caption
+          Start-Process -Wait ./Stillvale-Windows-x64.exe /S
+          Get-ChildItem "$env:LOCALAPPDATA\Stillvale"
+      - run: node tests/native.cjs "$env:LOCALAPPDATA\Stillvale\stillvale.exe"
+      - if: always()
+        shell: powershell
+        run: |
+          (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 3
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $i = New-Object Drawing.Bitmap $b.Width, $b.Height
+          [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
+          $i.Save("$PWD\desktop.png")
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "desktop-${{ matrix.os }}", path: desktop.png }
+  no-webview2:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: Stillvale-Windows-x64, run-id: "${{ env.OLD_RUN }}", github-token: "${{ github.token }}" }
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - name: Remove WebView2
+        run: |
+          $key = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          "before: $((Get-ItemProperty $key).pv)"
+          $setup = Get-ChildItem "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application\*\Installer\setup.exe" | Select-Object -First 1
+          $p = Start-Process -Wait -PassThru $setup.FullName '--uninstall --msedgewebview --system-level --force-uninstall --verbose-logging'
+          "exit $($p.ExitCode)"
+          "after: $((Get-ItemProperty $key -ErrorAction SilentlyContinue).pv)"
+          Get-ChildItem "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application" -ErrorAction SilentlyContinue
+      - name: 0.8.1 installer without WebView2 (expected to fail)
+        run: |
+          Start-Process -Wait ./Stillvale-Windows-x64.exe /S
+          node tests/native.cjs "$env:LOCALAPPDATA\Stillvale\stillvale.exe"
+          "exit $LASTEXITCODE"; exit 0
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["debian:12", "debian:13", "ubuntu:22.04", "ubuntu:24.04"]
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    timeout-minutes: 15
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: Stillvale-Linux-x64, run-id: "${{ env.OLD_RUN }}", github-token: "${{ github.token }}" }
+      - run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends ./Stillvale-Linux-x64.deb \
+            cinnamon-desktop-data dbus dconf-gsettings-backend fonts-dejavu-core \
+            gsettings-desktop-schemas libglib2.0-bin libxfconf-0-3 mate-desktop-common \
+            openbox plasma-desktop plasma-workspace procps webkit2gtk-driver xauth \
+            xdotool xfconf xvfb >/dev/null
+          dpkg -s plasma-workspace | grep Version
+          ldd /usr/bin/stillvale 2>&1 | grep -i "not found" || echo "libraries resolved"
+      - run: |
+          failed=
+          for d in GNOME KDE XFCE MATE X-Cinnamon; do tests/linux.sh $d || failed="$failed $d"; done
+          echo "failed:$failed"; [ -z "$failed" ]

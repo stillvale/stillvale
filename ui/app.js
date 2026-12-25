@@ -326,12 +326,16 @@ function framing() {
   const ratio =
     (current.width || art.naturalWidth) / (current.height || art.naturalHeight);
   const horizontal = ratio > width / height;
-  const key = "frame:" + current.id + ":" + width + "x" + height;
+  const key =
+    (current.photo || current.local ? "frame:" : "frame:sunset:") +
+    current.id +
+    ":" +
+    width +
+    "x" +
+    height;
   const preferred = horizontal
     ? (current.focusX ?? 50)
-    : current.photo || current.character
-      ? (current.focusY ?? 50)
-      : 50;
+    : (current.focusY ?? 50);
   return {
     width,
     height,

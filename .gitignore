@@ -5,3 +5,4 @@ dist/
 gen/
 icons/android/
 icons/ios/
+__pycache__/

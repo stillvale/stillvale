@@ -4,66 +4,159 @@
     "title": "No Way Back",
     "character": "Mara",
     "game": "The Last of Us",
-    "tags": ["Survival", "City", "Rain", "Ruins"],
-    "aliases": ["tlou", "last of us"],
-    "accent": "#efc486",
-    "focusX": 65,
-    "focusY": 7
-  },
-  {
-    "id": "cast-rook",
-    "title": "The Ninth Stair",
-    "character": "Ivo",
-    "game": "Hogwarts Legacy",
-    "tags": ["Magic", "Castle", "Student", "Night"],
-    "aliases": ["hogwarts", "wizarding", "hl"],
-    "accent": "#b7ceff",
+    "tags": ["Survival", "City", "Ruins", "Overgrown", "Horse"],
+    "aliases": [
+      "tlou",
+      "last of us",
+      "Rainlight",
+      "teal",
+      "olive",
+      "blue",
+      "gold"
+    ],
+    "accent": "#f1ce82",
     "focusX": 76,
-    "focusY": 6
+    "focusY": 49
   },
   {
     "id": "cast-vector",
     "title": "Cut the Wire",
     "character": "Sora",
     "game": "Valorant",
-    "tags": ["Tactical", "Agent", "Neon", "City"],
-    "aliases": [],
-    "accent": "#91efe9",
-    "focusX": 68,
-    "focusY": 15
+    "tags": ["Tactical", "Agent", "City", "Sea", "Parkour"],
+    "accent": "#72efdc",
+    "focusX": 73,
+    "focusY": 47,
+    "aliases": ["Sea glass", "turquoise", "teal", "coral"]
   },
   {
-    "id": "cast-sentinel",
-    "title": "Oath of Winter",
-    "character": "Veyra",
-    "game": "League of Legends",
-    "tags": ["Fantasy", "Knight", "Snow", "Magic"],
-    "aliases": ["lol"],
-    "accent": "#f4d797",
-    "focusX": 76,
-    "focusY": 12
+    "id": "cast-rook",
+    "title": "The Ninth Stair",
+    "character": "Ivo",
+    "game": "Hogwarts Legacy",
+    "tags": ["Magic", "Castle", "Student", "Lake"],
+    "aliases": [
+      "hogwarts",
+      "wizarding",
+      "hl",
+      "Blue hour",
+      "blue",
+      "gold",
+      "indigo"
+    ],
+    "accent": "#b1caff",
+    "focusX": 74,
+    "focusY": 48
   },
   {
-    "id": "cast-static",
-    "title": "Radio Silence",
-    "character": "Hale",
-    "game": "Call of Duty: Modern Warfare",
-    "tags": ["Military", "Tactical", "Night", "Storm"],
-    "aliases": ["cod", "mw", "military"],
-    "accent": "#ffac9e",
-    "focusX": 76,
-    "focusY": 18
+    "id": "ridge",
+    "title": "West of Sundown",
+    "character": "Cole",
+    "game": "Red Dead Redemption",
+    "tags": ["Western", "Mountains", "Cowboy", "Sunset", "River"],
+    "aliases": ["rdr", "rdr2", "Sunset", "red", "orange", "gold"],
+    "accent": "#ffc175",
+    "focusX": 77,
+    "focusY": 52
   },
   {
     "id": "cast-reeds",
     "title": "Wind in the Reeds",
     "character": "Ren",
     "game": "Ghost of Tsushima",
-    "tags": ["Samurai", "Japan", "Autumn", "Storm"],
-    "aliases": [],
-    "accent": "#ffae9a",
-    "focusX": 66,
-    "focusY": 12
+    "tags": ["Samurai", "Japan", "Mountains", "Castle", "Lake"],
+    "accent": "#ffc175",
+    "focusX": 23,
+    "focusY": 49,
+    "aliases": ["Sunset", "red", "orange", "gold"]
+  },
+  {
+    "id": "eclipse",
+    "title": "Ashen Orbit",
+    "character": "Osric",
+    "game": "Elden Ring",
+    "tags": ["Fantasy", "Eclipse", "Castle", "Knight", "Ruins"],
+    "accent": "#ffda81",
+    "focusX": 26,
+    "focusY": 15,
+    "aliases": ["Totality", "gold", "violet"]
+  },
+  {
+    "id": "fjord",
+    "title": "Frostbound",
+    "character": "Halvard and Eik",
+    "game": "God of War",
+    "tags": ["Fantasy", "Snow", "Mountains", "Viking", "Serpent"],
+    "aliases": ["gow", "North sea", "blue", "mint", "turquoise"],
+    "accent": "#84efcf",
+    "focusX": 33,
+    "focusY": 54
+  },
+  {
+    "id": "neon",
+    "title": "After Hours",
+    "character": "Juno",
+    "game": "Cyberpunk 2077",
+    "tags": ["City", "Motorcycle", "Sunset"],
+    "accent": "#edabff",
+    "focusX": 77,
+    "focusY": 60,
+    "aliases": ["Ultraviolet", "purple", "pink", "violet", "cyan"]
+  },
+  {
+    "id": "spire",
+    "title": "Midnight Sentinel",
+    "character": "The Warden",
+    "game": "Batman",
+    "tags": ["City", "Gothic", "Rain", "Night", "Rooftops"],
+    "accent": "#98c9ff",
+    "focusX": 25,
+    "focusY": 52,
+    "aliases": ["Midnight", "navy", "blue", "silver"]
+  },
+  {
+    "id": "cove",
+    "title": "The Lost Sanctuary",
+    "character": "Tamsin",
+    "game": "Uncharted",
+    "tags": ["Adventure", "Island", "Jungle", "Ruins", "Climbing"],
+    "accent": "#7be5c9",
+    "focusX": 75,
+    "focusY": 49,
+    "aliases": ["Lagoon", "green", "turquoise", "emerald"]
+  },
+  {
+    "id": "cast-sentinel",
+    "title": "Oath of Winter",
+    "character": "Veyra",
+    "game": "League of Legends",
+    "tags": ["Fantasy", "Knight", "Snow", "Castle"],
+    "aliases": ["lol", "Alpenglow", "blue", "peach", "snow"],
+    "accent": "#ffcbae",
+    "focusX": 73,
+    "focusY": 36
+  },
+  {
+    "id": "cast-static",
+    "title": "Radio Silence",
+    "character": "Hale",
+    "game": "Call of Duty: Modern Warfare",
+    "tags": ["Military", "Tactical", "City", "Helicopter"],
+    "aliases": ["cod", "mw", "military", "Blackwater", "gray", "blue", "amber"],
+    "accent": "#ffbd77",
+    "focusX": 78,
+    "focusY": 45
+  },
+  {
+    "id": "reef",
+    "title": "Into the Blue",
+    "character": "Nerin",
+    "game": "Subnautica",
+    "tags": ["Ocean", "Adventure", "Underwater", "Creature"],
+    "accent": "#6be7ed",
+    "focusX": 72,
+    "focusY": 15,
+    "aliases": ["Bioluminescence", "blue", "cyan", "turquoise"]
   },
   {
     "id": "photo-castle",
@@ -80,57 +173,6 @@
       "source": "https://commons.wikimedia.org/wiki/File:Neuschwanstein_Castle_above_the_clouds.jpg",
       "original": "Neuschwanstein Castle above the clouds.jpg",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
-    }
-  },
-  {
-    "id": "photo-dark",
-    "title": "The Quiet Floor",
-    "game": "The Last of Us",
-    "tags": ["Abandoned", "School", "Ruins", "Interior"],
-    "accent": "#d6d8b9",
-    "focusY": 45,
-    "aliases": ["tlou", "last of us"],
-    "photo": {
-      "author": "spoilt.exile",
-      "license": "CC BY-SA 2.0",
-      "location": "School No. 3, Pripyat",
-      "source": "https://commons.wikimedia.org/wiki/File:%D0%92%D0%BE_%D1%82%D1%8C%D0%BC%D1%83_Into_darkness_%2836689677804%29.jpg",
-      "original": "Во тьму Into darkness (36689677804).jpg",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/"
-    }
-  },
-  {
-    "id": "photo-train",
-    "title": "The Highland Line",
-    "game": "Hogwarts Legacy",
-    "tags": ["Train", "Highlands", "Steam", "Scotland"],
-    "accent": "#d6dfbd",
-    "focusY": 42,
-    "aliases": ["hogwarts", "wizarding", "hl"],
-    "photo": {
-      "author": "Bloodworx",
-      "license": "CC BY-SA 4.0",
-      "location": "Glenfinnan Viaduct, Scotland",
-      "source": "https://commons.wikimedia.org/wiki/File:Glenfinnan_viaduct_2016.jpg",
-      "original": "Glenfinnan viaduct 2016.jpg",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
-    }
-  },
-  {
-    "id": "photo-leaf",
-    "title": "Green Corridor",
-    "game": "The Last of Us",
-    "tags": ["Forest", "Railway", "Summer", "Overgrown"],
-    "accent": "#c1dfaa",
-    "focusY": 100,
-    "aliases": ["tlou", "last of us"],
-    "photo": {
-      "author": "MSha at Ukrainian Wikipedia",
-      "license": "Public domain",
-      "location": "Klevan, Ukraine",
-      "source": "https://commons.wikimedia.org/wiki/File:Love_tunnel-1.jpg",
-      "original": "Love tunnel-1.jpg",
-      "licenseUrl": null
     }
   },
   {
@@ -151,163 +193,121 @@
     }
   },
   {
-    "id": "photo-ruin",
-    "title": "After the Bell",
-    "game": "The Last of Us",
-    "tags": ["Abandoned", "School", "Ruins", "Interior"],
-    "accent": "#dec699",
-    "focusY": 48,
-    "aliases": ["tlou", "last of us"],
-    "photo": {
-      "author": "Shanomag",
-      "license": "CC BY-SA 4.0",
-      "location": "School No. 3, Pripyat",
-      "source": "https://commons.wikimedia.org/wiki/File:Pripyat_Abandoned_School.jpg",
-      "original": "Pripyat Abandoned School.jpg",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
-    }
-  },
-  {
     "id": "pulse",
     "title": "Pulse Divide",
     "game": "Valorant",
-    "tags": ["Tactical", "Neon", "City", "Sunset"],
-    "accent": "#ffad9f",
-    "focusY": 0
+    "tags": ["Tactical", "City", "Sunset", "Parkour"],
+    "accent": "#ffc175",
+    "focusY": 50,
+    "focusX": 25,
+    "aliases": ["Sunset", "red", "orange", "gold"]
   },
   {
     "id": "drake",
     "title": "Crown of Tides",
     "game": "League of Legends",
     "tags": ["Fantasy", "Dragon", "Magic", "Mountains"],
-    "accent": "#89e7eb",
-    "aliases": ["lol"],
-    "focusY": 18
+    "accent": "#9aefc2",
+    "aliases": ["lol", "Celadon", "jade", "green", "gold"],
+    "focusY": 20,
+    "focusX": 54
   },
   {
     "id": "dust",
     "title": "Dust Signal",
     "game": "Call of Duty: Modern Warfare",
     "tags": ["Tactical", "Desert", "Helicopter", "Storm"],
-    "accent": "#ffb785",
-    "aliases": ["cod", "mw", "military"],
-    "focusY": 24
-  },
-  {
-    "id": "eclipse",
-    "title": "Ashen Orbit",
-    "game": "Elden Ring",
-    "tags": ["Fantasy", "Eclipse", "Castle", "Ruins"],
-    "accent": "#ffd48d",
-    "focusY": 30
-  },
-  {
-    "id": "neon",
-    "title": "After Hours",
-    "game": "Cyberpunk 2077",
-    "tags": ["Neon", "City", "Rain", "Night"],
-    "accent": "#ff9bde"
+    "accent": "#eec073",
+    "aliases": [
+      "cod",
+      "mw",
+      "military",
+      "Dust storm",
+      "yellow",
+      "gold",
+      "brown"
+    ],
+    "focusY": 50,
+    "focusX": 21
   },
   {
     "id": "rift",
     "title": "Gravity Lane",
     "game": "Valorant",
     "tags": ["Tactical", "City", "Floating", "Sky"],
-    "accent": "#cbb0ff"
+    "accent": "#d7b4ff",
+    "focusX": 26,
+    "focusY": 50,
+    "aliases": ["Lavender", "lavender", "purple", "peach"]
   },
   {
     "id": "grove",
     "title": "Spirit Bloom",
     "game": "League of Legends",
     "tags": ["Fantasy", "Forest", "Magic", "Night"],
-    "accent": "#e7adff",
-    "aliases": ["lol"],
-    "focusY": 30
+    "accent": "#bce993",
+    "aliases": ["lol", "Firefly", "green", "gold", "emerald"],
+    "focusY": 48,
+    "focusX": 41
   },
   {
     "id": "frost",
     "title": "Polar Watch",
     "game": "Call of Duty: Modern Warfare",
     "tags": ["Tactical", "Snow", "Mountains", "Night"],
-    "accent": "#88efd6",
-    "aliases": ["cod", "mw", "military"]
+    "accent": "#a5f2ea",
+    "aliases": ["cod", "mw", "military", "Aurora", "blue", "mint", "aurora"],
+    "focusX": 76,
+    "focusY": 28
   },
   {
     "id": "shrine",
     "title": "The Silent Gate",
     "game": "Ghost of Tsushima",
     "tags": ["Japan", "Night", "Snow", "Samurai"],
-    "accent": "#ffada4",
-    "focusY": 30
+    "accent": "#d2c4ff",
+    "focusY": 35,
+    "focusX": 32,
+    "aliases": ["Winter tide", "blue", "lilac", "red"]
   },
   {
     "id": "rail",
     "title": "Last Train West",
     "game": "Red Dead Redemption",
     "tags": ["Western", "Train", "Desert", "Night"],
-    "accent": "#ffc195",
-    "aliases": ["rdr", "rdr2"],
-    "focusY": 30
+    "accent": "#ffcf91",
+    "aliases": ["rdr", "rdr2", "Last light", "indigo", "purple", "orange"],
+    "focusY": 37,
+    "focusX": 48
   },
   {
     "id": "vault",
     "title": "Vault of the Sun",
     "game": "Uncharted",
     "tags": ["Adventure", "Treasure", "Ruins", "Desert"],
-    "accent": "#ffd88d"
+    "accent": "#ffd065",
+    "focusX": 75,
+    "focusY": 58,
+    "aliases": ["Sunstone", "teal", "gold"]
   },
   {
     "id": "bell",
     "title": "Belfry at Dawn",
     "game": "Batman",
     "tags": ["Gothic", "City", "Fog", "Rooftops"],
-    "accent": "#ff9686",
-    "focusY": 30
-  },
-  {
-    "id": "fjord",
-    "title": "Frostbound",
-    "game": "God of War",
-    "tags": ["Fantasy", "Snow", "Mountains", "Viking"],
-    "accent": "#b0dfff",
-    "aliases": ["gow"],
-    "focusY": 30
-  },
-  {
-    "id": "reef",
-    "title": "Into the Blue",
-    "game": "Subnautica",
-    "tags": ["Ocean", "Adventure", "Underwater", "Reef"],
-    "accent": "#8be3ff",
-    "focusY": 8
+    "accent": "#f7b7da",
+    "focusY": 51,
+    "focusX": 24,
+    "aliases": ["Vespers", "purple", "pink", "violet"]
   },
   {
     "id": "maple",
     "title": "The Last Maple",
     "game": "Ghost of Tsushima",
-    "tags": ["Autumn", "Mountains", "Japan", "Samurai", "Forest", "Storm"],
-    "accent": "#ffb58e"
-  },
-  {
-    "id": "ridge",
-    "title": "West of Sundown",
-    "game": "Red Dead Redemption",
-    "tags": ["Western", "Mountains", "Cowboy", "Sunset", "River"],
-    "accent": "#ffc48d",
-    "aliases": ["rdr", "rdr2"]
-  },
-  {
-    "id": "cove",
-    "title": "The Lost Sanctuary",
-    "game": "Uncharted",
-    "tags": ["Adventure", "Island", "Jungle", "Ruins", "Treasure"],
-    "accent": "#92efd9"
-  },
-  {
-    "id": "spire",
-    "title": "Midnight Sentinel",
-    "game": "Batman",
-    "tags": ["City", "Gothic", "Rain", "Night", "Rooftops"],
-    "accent": "#88d5ff"
+    "tags": ["Autumn", "Mountains", "Japan", "Samurai", "Forest"],
+    "accent": "#ffbc77",
+    "focusX": 76,
+    "focusY": 60,
+    "aliases": ["Momiji", "red", "blue", "gold"]
   }
 ]

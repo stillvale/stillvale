@@ -37,13 +37,18 @@ const path = require("node:path");
       await p.screenshot({ path: "docs/library.png", fullPage: false });
     assert.equal(await p.textContent("#heading"), "Wallpapers");
     await p.click("#cast");
-    assert.equal(await p.locator(".card").count(), 6);
+    assert.equal(await p.locator(".card").count(), 13);
     if (process.env.SCREENSHOT) {
+      // Thumbnails load as they scroll into view.
+      for (let i = 0; i < 13; i += 4)
+        await p.locator(".card").nth(i).scrollIntoViewIfNeeded();
+      await p.locator(".card").last().scrollIntoViewIfNeeded();
       await p.waitForFunction(() =>
         [...document.querySelectorAll(".card img")].every(
           (i) => i.naturalWidth > 0,
         ),
       );
+      await p.evaluate(() => window.scrollTo(0, 0));
       await p.screenshot({ path: "docs/characters.png", fullPage: true });
     }
     await p.fill("#search", "Mara");
@@ -67,10 +72,10 @@ const path = require("node:path");
     assert.match(await p.textContent("#details"), /Arto Teräs/);
     await p.keyboard.press("Escape");
     await p.fill("#search", "tlou");
-    assert.equal(await p.locator(".card").count(), 3);
+    assert.equal(await p.locator(".card").count(), 0);
     await p.click("#photos");
     await p.selectOption("#games", "Hogwarts Legacy");
-    assert.equal(await p.locator(".card").count(), 3);
+    assert.equal(await p.locator(".card").count(), 2);
     await p.click("#all");
     const total = await p.locator(".card").count();
     for (let i = 0; i < total; i++) {

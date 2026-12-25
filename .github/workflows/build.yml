@@ -1,7 +1,7 @@
 name: Desktop builds
 on:
   push:
-    branches: ["**", "!test/native-smoke"]
+    branches: ["**"]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
@@ -56,7 +56,13 @@ jobs:
           path: dist/*
           if-no-files-found: error
       - if: runner.os == 'macOS'
-        run: cargo run --release --locked --features smoke-test
+        run: |
+          (cd dist && shasum -a 256 Stillvale-* > SHA256SUMS)
+          STILLVALE_URL="file://$PWD/dist" sh install.sh
+          open /Applications/Stillvale.app
+          sleep 10
+          pkill -x stillvale
+          cargo run --release --locked --features smoke-test
   windows:
     needs: desktop
     strategy:
@@ -73,8 +79,20 @@ jobs:
         with:
           name: Stillvale-Windows-x64
       - run: npm install --no-save --package-lock=false playwright@1.56.1
-      - run: Start-Process -Wait ./Stillvale-Windows-x64.exe /S
-      - run: node tests/native.cjs "$env:LOCALAPPDATA\Stillvale\stillvale.exe"
+      # The installer has to bring WebView2 back.
+      - if: matrix.os == 'windows-2022'
+        run: |
+          $setup = Get-Item "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application\*\Installer\setup.exe"
+          Start-Process -Wait $setup '--uninstall --msedgewebview --system-level --force-uninstall'
+      - shell: powershell
+        run: |
+          "$((Get-FileHash Stillvale-Windows-x64.exe).Hash)  Stillvale-Windows-x64.exe" | Set-Content SHA256SUMS
+          $env:STILLVALE_URL = "file:///$PWD"
+          Get-Content -Raw install.ps1 | Invoke-Expression
+      # Newer WebView2 versions only accept a debugging port from this key.
+      - run: |
+          reg add HKLM\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments /v stillvale.exe /d --remote-debugging-port=9222 /f
+          node tests/native.cjs "$env:LOCALAPPDATA\Stillvale\stillvale.exe"
   linux:
     needs: desktop
     strategy:
@@ -95,11 +113,14 @@ jobs:
           name: Stillvale-Linux-x64
       - run: |
           apt-get update
-          apt-get install -y --no-install-recommends ./Stillvale-Linux-x64.deb \
-            cinnamon-desktop-data dbus dconf-gsettings-backend fonts-dejavu-core \
+          apt-get install -y --no-install-recommends \
+            cinnamon-desktop-data curl dbus dconf-gsettings-backend fonts-dejavu-core \
             gsettings-desktop-schemas libglib2.0-bin libxfconf-0-3 mate-desktop-common \
             openbox plasma-desktop plasma-workspace procps webkit2gtk-driver xauth \
             xdotool xfconf xvfb
+      - run: |
+          sha256sum Stillvale-* > SHA256SUMS
+          STILLVALE_URL="file://$PWD" sh install.sh
       - run: tests/linux.sh GNOME KDE XFCE MATE X-Cinnamon
   release:
     needs: [desktop, windows, linux]

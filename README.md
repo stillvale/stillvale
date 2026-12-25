@@ -37,6 +37,6 @@ cargo tauri build
 
 The build files are in `target/release/bundle/`.
 
-GitHub Actions installs each package on Windows, Debian, and Ubuntu, then imports an image and sets it as the wallpaper. To run the same check on an installed copy, use `node tests/native.cjs <path to the app>`. On Windows it needs the `playwright` npm package. Your wallpaper will change.
+GitHub Actions installs each package on Windows, Debian, and Ubuntu, then imports an image and sets it as the wallpaper. To run the same check on an installed copy, use `node tests/native.cjs <path to the app>`. The [workflow](.github/workflows/build.yml) lists the tools it needs. Your wallpaper will change.
 
 [MIT license](LICENSE) · [Artwork credits](ARTWORK.md)

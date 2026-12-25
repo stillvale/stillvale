@@ -24,6 +24,10 @@ The first run downloads dependencies and compiles the app. After that, you can u
 
 On Linux, automatic wallpaper changes work with GNOME, KDE Plasma, Cinnamon, MATE, and Xfce. On other desktops, select the image in your system settings.
 
+On Windows, the app needs Microsoft's WebView2 runtime, which Windows 11 and most Windows 10 PCs already have. The installer works offline when WebView2 is present and downloads it when it is missing. To set up a PC that has neither WebView2 nor internet access, copy over the free [Evergreen Standalone Installer](https://developer.microsoft.com/microsoft-edge/webview2/#download-section) and run it first.
+
+The Linux package supports Debian 12, Ubuntu 22.04, and newer releases.
+
 ## Build an installer
 
 ```sh
@@ -32,5 +36,7 @@ cargo tauri build
 ```
 
 The build files are in `target/release/bundle/`.
+
+GitHub Actions installs each package on Windows, Debian, and Ubuntu, then imports an image and sets it as the wallpaper. To run the same check on an installed copy, use `node tests/native.cjs <path to the app>`. The [workflow](.github/workflows/build.yml) lists the tools it needs. Your wallpaper will change.
 
 [MIT license](LICENSE) · [Artwork credits](ARTWORK.md)

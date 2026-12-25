@@ -55,8 +55,75 @@ jobs:
           name: Stillvale-${{ matrix.asset }}
           path: dist/*
           if-no-files-found: error
-  release:
+      - if: runner.os == 'macOS'
+        run: |
+          (cd dist && shasum -a 256 Stillvale-* > SHA256SUMS)
+          STILLVALE_URL="file://$PWD/dist" sh install.sh
+          open /Applications/Stillvale.app
+          sleep 10
+          pkill -x stillvale
+          cargo run --release --locked --features smoke-test
+  windows:
     needs: desktop
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: Stillvale-Windows-x64
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      # The installer has to bring WebView2 back.
+      - if: matrix.os == 'windows-2022'
+        run: |
+          $setup = Get-Item "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application\*\Installer\setup.exe"
+          Start-Process -Wait $setup '--uninstall --msedgewebview --system-level --force-uninstall'
+      - shell: powershell
+        run: |
+          "$((Get-FileHash Stillvale-Windows-x64.exe).Hash)  Stillvale-Windows-x64.exe" | Set-Content SHA256SUMS
+          $env:STILLVALE_URL = "file:///$PWD"
+          Get-Content -Raw install.ps1 | Invoke-Expression
+      # Newer WebView2 versions only accept a debugging port from this key.
+      - run: |
+          reg add HKLM\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments /v stillvale.exe /d --remote-debugging-port=9222 /f
+          node tests/native.cjs "$env:LOCALAPPDATA\Stillvale\stillvale.exe"
+  linux:
+    needs: desktop
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["debian:12", "debian:13", "ubuntu:22.04", "ubuntu:24.04"]
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: Stillvale-Linux-x64
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            cinnamon-desktop-data curl dbus dconf-gsettings-backend fonts-dejavu-core \
+            gsettings-desktop-schemas libglib2.0-bin libxfconf-0-3 mate-desktop-common \
+            openbox plasma-desktop plasma-workspace procps webkit2gtk-driver xauth \
+            xdotool xfconf xvfb
+      - run: |
+          sha256sum Stillvale-* > SHA256SUMS
+          STILLVALE_URL="file://$PWD" sh install.sh
+      - run: tests/linux.sh GNOME KDE XFCE MATE X-Cinnamon
+  release:
+    needs: [desktop, windows, linux]
     if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:

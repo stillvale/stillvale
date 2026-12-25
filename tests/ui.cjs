@@ -2,7 +2,7 @@ const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.STILLVALE_CHROMIUM });
   try {
     const p = await browser.newPage({ viewport: { width: 1120, height: 790 } });
     p.setDefaultTimeout(5000);
@@ -17,6 +17,7 @@ const path = require("node:path");
       window.__TAURI__ = {
         core: {
           invoke: async (name, args) => {
+            if (name === "display_size") return window.monitorSize;
             if (name === "library") return [];
             if (name === "apply") {
               window.requested = args;
@@ -36,6 +37,15 @@ const path = require("node:path");
     if (process.env.SCREENSHOT)
       await p.screenshot({ path: "docs/library.png", fullPage: false });
     assert.equal(await p.textContent("#heading"), "Wallpapers");
+    assert.ok(await p.evaluate(() => document.querySelector("#art").naturalWidth >= 3840));
+    assert.equal(await p.evaluate(() => document.querySelector(".card img").naturalWidth), 640);
+    await p.evaluate(() => { window.monitorSize = [3840, 2160]; });
+    await p.click("#frame");
+    assert.match(await p.textContent("#frame-title"), /3840 × 2160/);
+    await p.click("#saveFrame");
+    await p.click("#apply");
+    await p.waitForFunction(() => window.requested?.width === 3840 && window.requested.height === 2160);
+    await p.evaluate(() => { window.monitorSize = null; });
     await p.click("#cast");
     assert.equal(await p.locator(".card").count(), 13);
     if (process.env.SCREENSHOT) {

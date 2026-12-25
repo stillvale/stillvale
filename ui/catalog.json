@@ -185,6 +185,7 @@
     "aliases": ["hogwarts", "wizarding", "hl"],
     "photo": {
       "author": "Syxaxis Photography",
+      "changes": "Upscaled with Real-ESRGAN and re-encoded by Stillvale contributors under CC BY-SA 4.0.",
       "license": "CC BY-SA 4.0",
       "location": "Eilean Donan, Scotland",
       "source": "https://commons.wikimedia.org/wiki/File:Eilean_Donan_at_Dusk.jpg",

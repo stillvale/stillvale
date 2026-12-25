@@ -43,7 +43,7 @@ async function load(el, item, small) {
   try {
     const src = item.local
       ? await invoke("preview", { id: item.id, small })
-      : "art/" + item.id + (item.photo ? ".jpg" : ".png");
+      : (small ? "thumbs/" : "art/") + item.id + ".jpg";
     if (!small && item !== current) return;
     el.src = src;
   } catch (e) {
@@ -246,7 +246,7 @@ $("credit").onclick = () => {
     Source: decodeURI(p.source),
     License: p.license,
     Terms: p.licenseUrl,
-    File: "Original JPEG. Desktop export adjusts size and framing.",
+    File: (p.changes || "Original JPEG.") + " Desktop export adjusts size and framing.",
   })) {
     if (!value) continue;
     const label = document.createElement("dt"),
@@ -314,7 +314,16 @@ $("add").onclick = async () => {
     $("add").disabled = false;
   }
 };
+let monitorSize;
+async function refreshMonitor() {
+  // Read physical pixels again after moving between displays or changing zoom.
+  const size = window.__TAURI__
+    ? await invoke("display_size").catch(() => null)
+    : null;
+  monitorSize = size?.[0] && size[1] ? { width: size[0], height: size[1] } : null;
+}
 function screenSize() {
+  if (monitorSize) return monitorSize;
   return {
     width: Math.round(screen.width * devicePixelRatio),
     height: Math.round(screen.height * devicePixelRatio),
@@ -354,7 +363,9 @@ function updateFrame() {
   const disabled = fit || !framing().cropped;
   $("focus").disabled = $("recenter").disabled = disabled;
 }
-$("frame").onclick = () => {
+$("frame").onclick = async () => {
+  await refreshMonitor();
+  if ($("frame").disabled || $("framing").open) return;
   const { width, height, horizontal, focus } = framing();
   $("frame-title").textContent =
     "Desktop preview  ·  " + width + " × " + height;
@@ -385,6 +396,11 @@ $("apply").onclick = async () => {
   working = $("apply").disabled = true;
   notice("Preparing " + item.title + "…", 0);
   try {
+    await refreshMonitor();
+    if (current !== item) {
+      notice("Selection changed. Choose Set wallpaper again.");
+      return;
+    }
     await invoke("apply", {
       id: item.id,
       ...screenSize(),

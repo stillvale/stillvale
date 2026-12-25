@@ -4,8 +4,8 @@ Use the development steps in the README and open a focused pull request. Include
 
 ## Add a wallpaper
 
-1. Create an original landscape PNG. Keep the main subject clear of the outer edges and leave room for icons. Check the center crop at 16:10 and 21:9. Avoid franchise characters, logos, screenshots and promotional art.
-2. Save the image in `ui/art` as a unique slug such as `snow-pass.png`. Use ASCII letters, numbers and hyphens. The `user-` prefix is reserved.
+1. Create an original landscape image at least 3840 × 2160. Keep the main subject clear of the outer edges and leave room for icons. Check the center crop at 16:10 and 21:9. Avoid franchise characters, logos, screenshots and promotional art.
+2. Save a high-quality 4:4:4 JPEG in `ui/art` with a unique slug such as `snow-pass.jpg`. Add a 640 px wide JPEG with the same aspect ratio and filename in `ui/thumbs`. Use ASCII letters, numbers and hyphens. The `user-` prefix is reserved.
 3. Add an object to `ui/catalog.json`. The ID matches the filename without the extension.
 
 ```json

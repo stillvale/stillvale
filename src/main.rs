@@ -74,19 +74,21 @@ fn jpeg(img: &DynamicImage) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 fn asset_path(id: &str) -> String {
-    let extension = if id.starts_with("photo-") {
-        "jpg"
-    } else {
-        "png"
-    };
-    format!("art/{id}.{extension}")
+    format!("art/{id}.jpg")
 }
 fn read(app: &AppHandle, id: &str) -> Result<DynamicImage> {
     if !valid(id) {
         return Err("Invalid wallpaper identifier.".into());
     }
     if id.starts_with("user-") {
-        return decode(&fs::read(folder(app)?.join(format!("{id}.jpg"))).map_err(err)?);
+        let dir = folder(app)?;
+        let png = dir.join(format!("{id}.png"));
+        let path = if png.try_exists().map_err(err)? {
+            png
+        } else {
+            dir.join(format!("{id}.jpg"))
+        };
+        return decode(&fs::read(path).map_err(err)?);
     }
     let asset = app
         .asset_resolver()
@@ -108,7 +110,13 @@ fn save_import(dir: &Path, file: &Path) -> Result<Entry> {
     if fs::metadata(file).map_err(err)?.len() > 64 * 1024 * 1024 {
         return Err("Choose a file smaller than 64 MiB.".into());
     }
-    let img = decode(&fs::read(file).map_err(err)?)?;
+    let bytes = fs::read(file).map_err(err)?;
+    let img = decode(&bytes)?;
+    let extension = if bytes.starts_with(b"\x89PNG") {
+        "png"
+    } else {
+        "jpg"
+    };
     let id = format!("user-{}", stamp()?);
     let entry = Entry {
         id: id.clone(),
@@ -120,12 +128,15 @@ fn save_import(dir: &Path, file: &Path) -> Result<Entry> {
         width: img.width(),
         height: img.height(),
     };
-    fs::write(dir.join(format!("{id}.jpg")), jpeg(&img)?).map_err(err)?;
-    fs::write(
+    let original = dir.join(format!("{id}.{extension}"));
+    fs::write(&original, bytes).map_err(err)?;
+    if let Err(error) = fs::write(
         dir.join(format!("{id}.json")),
         serde_json::to_vec(&entry).map_err(err)?,
-    )
-    .map_err(err)?;
+    ) {
+        let _ = fs::remove_file(original);
+        return Err(err(error));
+    }
     Ok(entry)
 }
 #[tauri::command]
@@ -165,9 +176,9 @@ async fn library(app: AppHandle) -> Result<Vec<Entry>> {
 async fn preview(app: AppHandle, id: String, small: bool) -> Result<String> {
     worker(move || {
         let img = read(&app, &id)?;
-        let (w, h) = if small { (480, 300) } else { (2400, 1600) };
+        let (w, h) = if small { (480, 300) } else { (5120, 3200) };
         let pic = if img.width() > w || img.height() > h {
-            img.thumbnail(w, h)
+            img.resize(w, h, FilterType::Lanczos3)
         } else {
             img
         };
@@ -182,6 +193,9 @@ fn render(img: DynamicImage, w: u32, h: u32, fit: bool, focus: u32) -> Result<Dy
     if w == 0 || h == 0 || w > 8192 || h > 8192 || u64::from(w) * u64::from(h) > 36_000_000 {
         return Err("Unsupported display size. Choose a resolution up to 8K.".into());
     }
+    if img.dimensions() == (w, h) {
+        return Ok(img);
+    }
     if !fit {
         let (a, b) = img.dimensions();
         let scale = (a as f64 / w as f64).min(b as f64 / h as f64);
@@ -189,16 +203,22 @@ fn render(img: DynamicImage, w: u32, h: u32, fit: bool, focus: u32) -> Result<Dy
             ((scale * w as f64).round() as u32).clamp(1, a),
             ((scale * h as f64).round() as u32).clamp(1, b),
         );
-        return Ok(img
-            .crop_imm(
-                (a - x) * focus.min(100) / 100,
-                (b - y) * focus.min(100) / 100,
-                x,
-                y,
-            )
-            .resize_exact(w, h, FilterType::Triangle));
+        let crop = img.crop_imm(
+            (a - x) * focus.min(100) / 100,
+            (b - y) * focus.min(100) / 100,
+            x,
+            y,
+        );
+        return Ok(if (x, y) == (w, h) {
+            crop
+        } else {
+            crop.resize_exact(w, h, FilterType::Lanczos3)
+        });
     }
-    let scaled = img.resize(w, h, FilterType::Triangle);
+    let scaled = img.resize(w, h, FilterType::Lanczos3);
+    if scaled.dimensions() == (w, h) {
+        return Ok(scaled);
+    }
     let mut canvas = image::RgbImage::new(w, h);
     image::imageops::overlay(
         &mut canvas,
@@ -207,6 +227,24 @@ fn render(img: DynamicImage, w: u32, h: u32, fit: bool, focus: u32) -> Result<Dy
         ((h - scaled.height()) / 2).into(),
     );
     Ok(canvas.into())
+}
+fn write_wallpaper(img: &DynamicImage, path: &Path) -> Result<()> {
+    let tmp = path.with_extension(format!("{}.tmp", stamp()?));
+    let result = img
+        .save_with_format(&tmp, ImageFormat::Png)
+        .map_err(err)
+        .and_then(|_| fs::rename(&tmp, path).map_err(err));
+    if result.is_err() {
+        let _ = fs::remove_file(tmp);
+    }
+    result
+}
+#[tauri::command]
+fn display_size(window: tauri::WebviewWindow) -> Result<Option<(u32, u32)>> {
+    Ok(window.current_monitor().map_err(err)?.map(|monitor| {
+        let size = monitor.size();
+        (size.width, size.height)
+    }))
 }
 #[tauri::command]
 async fn apply(
@@ -219,18 +257,19 @@ async fn apply(
 ) -> Result<()> {
     worker(move || {
         let focus = if fit { 50 } else { focus.min(100) };
-        let img = render(read(&app, &id)?, width, height, fit, focus)?;
+        if !valid(&id) {
+            return Err("Invalid wallpaper identifier.".into());
+        }
         let dir = folder(&app)?.join("desktop");
         fs::create_dir_all(&dir).map_err(err)?;
         // Keep OS references valid across restarts without accumulating a copy per click.
         let path = dir.join(format!(
-            "{}-{id}-{width}x{height}-{fit}-{focus}.jpg",
+            "4k-{}-{id}-{width}x{height}-{fit}-{focus}.png",
             env!("CARGO_PKG_VERSION")
         ));
         if !path.is_file() {
-            let tmp = dir.join(format!("{}.tmp", stamp()?));
-            fs::write(&tmp, jpeg(&img)?).map_err(err)?;
-            fs::rename(tmp, &path).map_err(err)?;
+            let img = render(read(&app, &id)?, width, height, fit, focus)?;
+            write_wallpaper(&img, &path)?;
         }
         #[cfg(feature = "smoke-test")]
         {
@@ -269,6 +308,7 @@ fn main() {
             library,
             preview,
             import_image,
+            display_size,
             apply
         ])
         .run(tauri::generate_context!())
@@ -299,7 +339,13 @@ mod tests {
                     assert!(!item["photo"][field].as_str().unwrap().is_empty());
                 }
             }
-            assert!(img.width() > img.height());
+            assert!(img.width() >= 3840 && img.height() >= 2160, "{file}");
+            let thumb = decode(&fs::read(format!("ui/thumbs/{id}.jpg")).unwrap()).unwrap();
+            assert_eq!(thumb.width(), 640);
+            assert!(
+                (thumb.height() as f64 - 640.0 * img.height() as f64 / img.width() as f64).abs()
+                    <= 0.5
+            );
             assert!(include_str!("../ARTWORK.md").contains(&file));
         }
     }
@@ -342,6 +388,25 @@ mod tests {
         );
     }
     #[test]
+    fn four_k_export_preserves_pixels() {
+        let source = decode(&fs::read("ui/art/cast-crossing.jpg").unwrap()).unwrap();
+        let expected = source.crop_imm(
+            (source.width() - 3840) / 2,
+            (source.height() - 2160) / 2,
+            3840,
+            2160,
+        );
+        let output = render(source, 3840, 2160, false, 50).unwrap();
+        let path = std::env::temp_dir().join(format!("stillvale-{}.png", stamp().unwrap()));
+        write_wallpaper(&output, &path).unwrap();
+        let bytes = fs::read(&path).unwrap();
+        fs::remove_file(path).unwrap();
+        assert_eq!(image::guess_format(&bytes).unwrap(), ImageFormat::Png);
+        let decoded = decode(&bytes).unwrap();
+        assert_eq!(decoded.dimensions(), (3840, 2160));
+        assert!(decoded.as_bytes() == expected.as_bytes());
+    }
+    #[test]
     fn imports_png_and_jpeg() {
         let dir = std::env::temp_dir().join(format!("stillvale-{}", stamp().unwrap()));
         fs::create_dir(&dir).unwrap();
@@ -350,9 +415,9 @@ mod tests {
             DynamicImage::new_rgb8(87, 41).save(&path).unwrap();
             let record = save_import(&dir, &path).unwrap();
             assert_eq!(record.title, "a & b");
-            let bytes = fs::read(dir.join(format!("{}.jpg", record.id))).unwrap();
+            let bytes = fs::read(dir.join(format!("{}.{ext}", record.id))).unwrap();
             assert_eq!(decode(&bytes).unwrap().dimensions(), (87, 41));
-            assert!(path.exists());
+            assert_eq!(bytes, fs::read(&path).unwrap());
         }
         fs::remove_dir_all(dir).unwrap();
     }

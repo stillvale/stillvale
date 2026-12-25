@@ -420,6 +420,8 @@ async function start() {
   filters();
   render();
   if (window.__TAURI__) {
+    checkUpdate();
+    setInterval(checkUpdate, 6 * 60 * 60 * 1000);
     const entries = await invoke("library");
     items.push(...entries.map(imported));
     filters();
@@ -427,7 +429,7 @@ async function start() {
   }
 }
 async function checkUpdate() {
-  // Stillvale works offline, so a failed check stays quiet.
+  // Updates install themselves. This only finds one if they can't.
   const version = await invoke("check_update").catch(() => null);
   if (!version) return;
   $("update").title = "Install Stillvale " + version;
@@ -444,4 +446,3 @@ $("update").onclick = async () => {
   }
 };
 start().catch(fail);
-if (window.__TAURI__) checkUpdate();

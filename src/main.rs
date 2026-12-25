@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 #[cfg(any(not(feature = "smoke-test"), test))]
 mod desktop;
+mod update;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use image::{
     imageops::FilterType, DynamicImage, GenericImageView, ImageDecoder, ImageFormat, ImageReader,
@@ -287,8 +288,13 @@ async fn apply(
 }
 #[tauri::command]
 async fn check_update(app: AppHandle) -> Result<Option<String>> {
+    if update::started(app.config()) {
+        return Ok(None);
+    }
     let update = app.updater().map_err(err)?.check().await.map_err(err)?;
-    Ok(update.map(|update| update.version))
+    Ok(update
+        .map(|update| update.version)
+        .filter(|version| !update::rejected(app.config(), version)))
 }
 #[tauri::command]
 async fn install_update(app: AppHandle) -> Result<()> {
@@ -304,6 +310,18 @@ async fn install_update(app: AppHandle) -> Result<()> {
     Ok(())
 }
 fn main() {
+    let context = tauri::generate_context!();
+    match std::env::args().nth(1).as_deref() {
+        Some("--version") => return println!("{}", context.package_info().version),
+        Some("--update") => {
+            if let Err(e) = update::download(context.config()) {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
+            return;
+        }
+        _ => update::launch(context.config()),
+    }
     let builder = tauri::Builder::default();
     #[cfg(feature = "smoke-test")]
     let builder = builder
@@ -333,7 +351,7 @@ fn main() {
             check_update,
             install_update
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("Unable to launch Stillvale");
 }
 

@@ -1,6 +1,6 @@
 {
   "productName": "Stillvale",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "identifier": "studio.stillvale.desktop",
   "build": { "frontendDist": "ui" },
   "app": {
@@ -29,11 +29,23 @@
       "icons/icon.ico"
     ],
     "category": "GraphicsAndDesign",
-    "linux": { "deb": { "recommends": ["pkexec"] } },
+    "linux": {
+      "deb": {
+        "recommends": ["pkexec"],
+        "files": {
+          "/usr/lib/systemd/system/stillvale-update.service": "linux/stillvale-update.service",
+          "/usr/lib/systemd/system/stillvale-update.timer": "linux/stillvale-update.timer"
+        },
+        "postInstallScript": "linux/postinst",
+        "preRemoveScript": "linux/prerm",
+        "postRemoveScript": "linux/postrm"
+      }
+    },
     "shortDescription": "Offline cinematic wallpaper library"
   },
   "plugins": {
     "updater": {
+      "requireSignedVersion": true,
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDMyMDQ3OTkwOEM1NjQwQkUKUldTK1FGYU1rSGtFTXVRSm43WFAyMzh1M0hUOERhdVJWQTUxKzBrSlJUWGdXSkZtMjRhRnB2Y28K",
       "endpoints": [
         "https://github.com/stillvale/stillvale/releases/latest/download/latest.json"

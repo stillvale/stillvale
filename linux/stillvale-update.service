@@ -1,0 +1,15 @@
+[Unit]
+Description=Update Stillvale
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/stillvale --update
+StateDirectory=stillvale
+# Lets apt finish if the computer shuts down in the middle of an installation.
+KillMode=process
+PrivateTmp=yes
+ProtectHome=yes
+Nice=10
+IOSchedulingClass=idle

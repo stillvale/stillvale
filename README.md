@@ -28,11 +28,18 @@ irm https://stillvale.github.io/install.ps1 | iex
 
 Then open Stillvale from your applications or Start menu.
 
-You only need the command once. When a new version is out, an **Update** button appears at the top of the app. Click it, and Stillvale installs the new version and reopens. Your imported wallpapers are kept. Version 0.8.1 doesn't have the button, so run the command one more time to move on from it.
+You only need the command once. Stillvale keeps itself up to date after that:
 
-On Debian and Ubuntu, installing and updating ask for your password.
+- **macOS and Windows:** when you open Stillvale, it downloads new versions in the background. The update is in place the next time you open it.
+- **Debian and Ubuntu:** a system service checks for new versions every six hours and installs them with `apt`. An open window keeps running, and you get the new version the next time you open Stillvale. To turn this off, run `sudo systemctl disable --now stillvale-update.timer`.
 
-Stillvale asks GitHub for the latest version each time it opens. Everything else works offline, and your wallpapers never leave your computer.
+Every update is checked against a signature before it is installed. If a new version doesn't start on your computer, Stillvale goes back to the one you had. Your imported wallpapers, favorites, and settings are kept.
+
+An **Update** button appears if Stillvale can't update by itself, for example when an administrator installed it on a shared Mac. Version 0.9.0 always needs the button, and version 0.8.1 needs the install command one more time.
+
+Installing on Debian and Ubuntu asks for your password.
+
+Stillvale only goes online to get updates from GitHub. Everything else works offline, and your wallpapers never leave your computer.
 
 To uninstall, use **Settings > Apps** on Windows, move Stillvale from Applications to the Trash on macOS, or run `sudo apt remove stillvale` on Debian and Ubuntu.
 

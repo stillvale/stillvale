@@ -1,0 +1,15 @@
+#!/bin/sh
+set -e
+timer=stillvale-update.timer
+if [ "$1" = configure ]; then
+  # Leaves the timer off if the administrator turned it off.
+  if deb-systemd-helper --quiet was-enabled $timer; then
+    deb-systemd-helper enable $timer >/dev/null || true
+  else
+    deb-systemd-helper update-state $timer >/dev/null || true
+  fi
+  if [ -d /run/systemd/system ]; then
+    systemctl --system daemon-reload >/dev/null || true
+    deb-systemd-invoke start $timer >/dev/null || true
+  fi
+fi

@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for a new version of Stillvale
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=6h
+RandomizedDelaySec=15min
+
+[Install]
+WantedBy=timers.target

@@ -10,7 +10,8 @@ fn run(tool: &str, args: &[&str]) -> Result<String> {
         return Err(format!(
             "{tool} failed ({}). {}",
             out.status,
-            String::from_utf8_lossy(&out.stderr).trim()
+            // Plasma reports its errors on stdout.
+            String::from_utf8_lossy(&[out.stdout, out.stderr].concat()).trim()
         ));
     }
     Ok(String::from_utf8_lossy(&out.stdout).into_owned())

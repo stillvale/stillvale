@@ -26,9 +26,13 @@ curl -fsSL https://stillvale.github.io/install.sh | sh
 irm https://stillvale.github.io/install.ps1 | iex
 ```
 
-Then open Stillvale from your applications or Start menu. To update, run the same command again. Your imported wallpapers are kept.
+Then open Stillvale from your applications or Start menu.
 
-On Debian and Ubuntu, the installer asks for your password because it uses `apt`.
+You only need the command once. When a new version is out, an **Update** button appears at the top of the app. Click it, and Stillvale installs the new version and reopens. Your imported wallpapers are kept. Version 0.8.1 doesn't have the button, so run the command one more time to move on from it.
+
+On Debian and Ubuntu, installing and updating ask for your password.
+
+Stillvale asks GitHub for the latest version each time it opens. Everything else works offline, and your wallpapers never leave your computer.
 
 To uninstall, use **Settings > Apps** on Windows, move Stillvale from Applications to the Trash on macOS, or run `sudo apt remove stillvale` on Debian and Ubuntu.
 

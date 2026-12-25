@@ -12,6 +12,7 @@ use std::{
 };
 use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_updater::UpdaterExt;
 type Result<T> = std::result::Result<T, String>;
 fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
@@ -284,6 +285,24 @@ async fn apply(
     })
     .await
 }
+#[tauri::command]
+async fn check_update(app: AppHandle) -> Result<Option<String>> {
+    let update = app.updater().map_err(err)?.check().await.map_err(err)?;
+    Ok(update.map(|update| update.version))
+}
+#[tauri::command]
+async fn install_update(app: AppHandle) -> Result<()> {
+    let update = app.updater().map_err(err)?.check().await.map_err(err)?;
+    if let Some(update) = update {
+        update
+            .download_and_install(|_, _| {}, || {})
+            .await
+            .map_err(err)?;
+        // Windows never gets here, its installer closes and reopens the app.
+        app.restart();
+    }
+    Ok(())
+}
 fn main() {
     let builder = tauri::Builder::default();
     #[cfg(feature = "smoke-test")]
@@ -304,12 +323,15 @@ fn main() {
         });
     builder
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             library,
             preview,
             import_image,
             display_size,
-            apply
+            apply,
+            check_update,
+            install_update
         ])
         .run(tauri::generate_context!())
         .expect("Unable to launch Stillvale");

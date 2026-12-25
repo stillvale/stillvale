@@ -426,4 +426,22 @@ async function start() {
     render();
   }
 }
+async function checkUpdate() {
+  // Stillvale works offline, so a failed check stays quiet.
+  const version = await invoke("check_update").catch(() => null);
+  if (!version) return;
+  $("update").title = "Install Stillvale " + version;
+  $("update").hidden = false;
+}
+$("update").onclick = async () => {
+  $("update").disabled = true;
+  notice("Downloading the update. Stillvale will reopen when it is ready.", 0);
+  try {
+    await invoke("install_update");
+  } catch (e) {
+    fail("Update failed. " + e);
+    $("update").disabled = false;
+  }
+};
 start().catch(fail);
+if (window.__TAURI__) checkUpdate();

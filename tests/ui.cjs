@@ -24,6 +24,8 @@ const path = require("node:path");
               return;
             }
             if (name === "import_image") throw "Invalid image";
+            if (name === "check_update") return window.localStorage.newVersion;
+            if (name === "install_update") throw "No connection";
           },
         },
       };
@@ -154,9 +156,14 @@ const path = require("node:path");
     });
     await p.click("#add");
     await p.waitForSelector("text=Import failed. Invalid image");
+    assert.ok(await p.isHidden("#update"));
+    await p.evaluate(() => localStorage.setItem("newVersion", "9.0.0"));
     await p.reload();
     await p.waitForSelector(".card");
     await p.setViewportSize({ width: 810, height: 600 });
+    await p.click("#update");
+    await p.waitForSelector("text=Update failed. No connection");
+    assert.ok(await p.isEnabled("#update"));
     await p.click("#photos");
     assert.equal(
       await p.locator("#photos").getAttribute("aria-pressed"),

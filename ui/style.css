@@ -253,11 +253,15 @@ h1,
 .actions > * {
   height: 44px;
 }
-#apply {
+#apply,
+#update {
   background: var(--lilac);
   color: #1d1534;
   font-weight: 650;
   padding: 0 20px;
+}
+#update {
+  padding: 0 14px;
 }
 #apply:hover {
   background: #dacfff;

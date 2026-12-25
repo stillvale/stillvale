@@ -10,7 +10,29 @@ Stillvale uses Rust and Tauri for the desktop app, with HTML, CSS, and JavaScrip
 | --- | --- |
 | [![Game collections](docs/games.png)](docs/games.png) | [![Desktop preview and framing controls](docs/framing.png)](docs/framing.png) |
 
-## Run it locally
+## Install
+
+Open a terminal, paste the command for your system, and press Enter. It downloads the latest version of Stillvale, checks that the download is intact, and installs it. You don't need any developer tools.
+
+**macOS (Apple Silicon), Debian, and Ubuntu**
+
+```sh
+curl -fsSL https://stillvale.github.io/install.sh | sh
+```
+
+**Windows 10 and 11** (in PowerShell)
+
+```powershell
+irm https://stillvale.github.io/install.ps1 | iex
+```
+
+Then open Stillvale from your applications or Start menu. To update, run the same command again. Your imported wallpapers are kept.
+
+On Debian and Ubuntu, the installer asks for your password because it uses `apt`.
+
+To uninstall, use **Settings > Apps** on Windows, move Stillvale from Applications to the Trash on macOS, or run `sudo apt remove stillvale` on Debian and Ubuntu.
+
+## Run it from source
 
 Install [Rust and Cargo](https://rustup.rs/) and the [Tauri prerequisites for your operating system](https://v2.tauri.app/start/prerequisites/).
 

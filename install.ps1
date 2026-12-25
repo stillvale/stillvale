@@ -1,7 +1,7 @@
 # Installs or updates Stillvale on Windows.
 & {
     $ErrorActionPreference = 'Stop'
-    $url = if ($env:STILLVALE_URL) { $env:STILLVALE_URL } else { 'https://github.com/mazenessam77/Stillvale/releases/latest/download' }
+    $url = if ($env:STILLVALE_URL) { $env:STILLVALE_URL } else { 'https://github.com/stillvale/stillvale/releases/latest/download' }
     $file = 'Stillvale-Windows-x64.exe'
     $tmp = Join-Path ([IO.Path]::GetTempPath()) "stillvale-$([guid]::NewGuid())"
     New-Item -ItemType Directory $tmp | Out-Null

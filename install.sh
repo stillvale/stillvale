@@ -9,7 +9,7 @@ fail() {
 
 # Wrapped in a function so a partial download never runs.
 main() {
-  url=${STILLVALE_URL:-https://github.com/mazenessam77/Stillvale/releases/latest/download}
+  url=${STILLVALE_URL:-https://github.com/stillvale/stillvale/releases/latest/download}
   case "$(uname -s) $(uname -m)" in
     "Darwin arm64") file=Stillvale-macOS-arm64.zip ;;
     "Linux x86_64")

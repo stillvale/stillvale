@@ -129,6 +129,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+      # The copies people run must be the ones tested here.
+      - run: |
+          for script in install.sh install.ps1; do
+            curl -fsSL "https://stillvale.github.io/$script" | cmp - "$script"
+          done
       - uses: actions/download-artifact@v4
         with:
           path: dist

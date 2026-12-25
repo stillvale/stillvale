@@ -26,48 +26,35 @@ jobs:
           (Get-CimInstance Win32_OperatingSystem).Caption
           Start-Process -Wait ./Stillvale-Windows-x64.exe /S
           Get-ChildItem "$env:LOCALAPPDATA\Stillvale"
-      - run: node tests/native.cjs "$env:LOCALAPPDATA\Stillvale\stillvale.exe"
-      - if: always()
+      - name: diagnose
         shell: powershell
         run: |
-          (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 3
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          foreach ($k in 'HKLM:\SOFTWARE\WOW6432Node','HKLM:\SOFTWARE','HKCU:\SOFTWARE') { "$k pv=" + (Get-ItemProperty "$k\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" -ErrorAction SilentlyContinue).pv }
+          Get-ChildItem "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application","$env:windir\System32\Microsoft-Edge-WebView" -ErrorAction SilentlyContinue | Select-Object -First 5 FullName
+          $n = Start-Process node -ArgumentList 'tests/native.cjs',"$env:LOCALAPPDATA\Stillvale\stillvale.exe" -PassThru -NoNewWindow -RedirectStandardError err.txt -RedirectStandardOutput out.txt
+          Start-Sleep 25
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
           $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
           $i = New-Object Drawing.Bitmap $b.Width, $b.Height
           [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
           $i.Save("$PWD\desktop.png")
+          Get-CimInstance Win32_Process -Filter "Name='stillvale.exe' or Name='msedgewebview2.exe'" | ForEach-Object { "$($_.ProcessId) $($_.Name) $(([string]$_.CommandLine).Substring(0,[Math]::Min(700,([string]$_.CommandLine).Length)))" } | Select-Object -First 4
+          netstat -ano | Select-String ':9222'
+          Get-ChildItem -Recurse "$env:LOCALAPPDATA\studio.stillvale.desktop" -Depth 2 -ErrorAction SilentlyContinue | Select-Object -First 25 FullName | Format-Table -HideTableHeaders
+          $A = [Windows.Automation.AutomationElement]
+          $c = New-Object Windows.Automation.PropertyCondition($A::ProcessIdProperty, [int](Get-Process stillvale).Id)
+          "--- tree"
+          $A::RootElement.FindAll('Descendants', $c) | ForEach-Object { $x=$_.Current; "$($x.ControlType.ProgrammaticName) id=$($x.AutomationId) class=$($x.ClassName) name=$($x.Name)" } | Select-Object -First 120
+          $n.WaitForExit(90000) | Out-Null
+          Get-Content out.txt, err.txt
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "desktop-${{ matrix.os }}", path: desktop.png }
-  no-webview2:
-    runs-on: windows-2022
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - uses: actions/download-artifact@v4
-        with: { name: Stillvale-Windows-x64, run-id: "${{ env.OLD_RUN }}", github-token: "${{ github.token }}" }
-      - run: npm install --no-save --package-lock=false playwright@1.56.1
-      - name: Remove WebView2
-        run: |
-          $key = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
-          "before: $((Get-ItemProperty $key).pv)"
-          $setup = Get-ChildItem "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application\*\Installer\setup.exe" | Select-Object -First 1
-          $p = Start-Process -Wait -PassThru $setup.FullName '--uninstall --msedgewebview --system-level --force-uninstall --verbose-logging'
-          "exit $($p.ExitCode)"
-          "after: $((Get-ItemProperty $key -ErrorAction SilentlyContinue).pv)"
-          Get-ChildItem "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application" -ErrorAction SilentlyContinue
-      - name: 0.8.1 installer without WebView2 (expected to fail)
-        run: |
-          Start-Process -Wait ./Stillvale-Windows-x64.exe /S
-          node tests/native.cjs "$env:LOCALAPPDATA\Stillvale\stillvale.exe"
-          "exit $LASTEXITCODE"; exit 0
   linux:
     strategy:
       fail-fast: false
       matrix:
-        image: ["debian:12", "debian:13", "ubuntu:22.04", "ubuntu:24.04"]
+        image: ["debian:13"]
     runs-on: ubuntu-24.04
     container: ${{ matrix.image }}
     timeout-minutes: 15

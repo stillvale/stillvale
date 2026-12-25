@@ -82,6 +82,7 @@ async function webkit() {
   const call = async (method, url, body) => {
     const response = await fetch("http://127.0.0.1:4444" + url, {
       method,
+      headers: { "Content-Type": "application/json" },
       body: body && JSON.stringify(body),
     });
     const { value } = await response.json();

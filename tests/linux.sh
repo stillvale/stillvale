@@ -20,7 +20,7 @@ openbox &
 case $XDG_CURRENT_DESKTOP in
   KDE)
     QT_QUICK_BACKEND=software plasmashell &
-    timeout 60 bash -c 'until plasma-apply-wallpaperimage "$PWD/ui/art/grove.png"; do sleep 1; done'
+    timeout 60 bash -c 'until plasma-apply-wallpaperimage "$PWD/ui/art/grove.jpg"; do sleep 1; done'
     ;;
   XFCE)
     xfconf-query -c xfce4-desktop -n -t string -s "" \

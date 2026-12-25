@@ -162,15 +162,18 @@ async function pickFile(file) {
         .map((n) => Math.round(n * devicePixelRatio)).join("x");`,
     );
     assert.ok(path.basename(file).includes(size), `${file} is not ${size}`);
-    assert.equal(fs.readFileSync(file).readUInt16BE(0), 0xffd8);
+    const png = fs.readFileSync(file);
+    assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+    assert.equal([png.readUInt32BE(16), png.readUInt32BE(20)].join("x"), size);
     console.log(`Applied ${title}: ${file}`);
+    return file;
   };
   try {
-    await apply(await ready());
+    const exported = await apply(await ready());
 
     const title = "my photo & test";
     const image = path.join(temp, title + ".png");
-    fs.copyFileSync(path.join(__dirname, "../ui/art/cove.png"), image);
+    fs.copyFileSync(exported, image);
     await ui.run(`document.getElementById("add").click();`);
     await pickFile(image);
     await apply(await ready(title));

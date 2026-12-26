@@ -49,7 +49,42 @@ main() {
   ditto -x -k "$file" .
   rm -rf "$apps/Stillvale.app"
   mv Stillvale.app "$apps/"
-  echo "Installed. Open it with: open \"$apps/Stillvale.app\""
+  add_command
+  echo "Installed. Open Stillvale from your applications."
+}
+
+# Adds the stillvale command on macOS. The Debian package brings its own.
+add_command() {
+  bin=$HOME/.local/bin
+  mkdir -p "$bin"
+  rm -f "$bin/stillvale"
+  cat >"$bin/stillvale" <<SCRIPT
+#!/bin/sh
+[ \$# -gt 0 ] || exec open "$apps/Stillvale.app"
+exec "$apps/Stillvale.app/Contents/MacOS/stillvale" "\$@"
+SCRIPT
+  chmod 755 "$bin/stillvale"
+  case ":$PATH:" in *":$bin:"*) return ;; esac
+
+  profile=$HOME/.bash_profile
+  case ${SHELL##*/} in
+    zsh) profile=${ZDOTDIR:-$HOME}/.zprofile ;;
+    bash)
+      # bash only reads the first of these.
+      for file in .bash_profile .bash_login .profile; do
+        [ -f "$HOME/$file" ] && profile=$HOME/$file && break
+      done
+      ;;
+    *)
+      echo "To use the stillvale command, add $bin to your PATH."
+      return
+      ;;
+  esac
+  if ! grep -qs '\.local/bin' "$profile"; then
+    # shellcheck disable=SC2016
+    printf '\n%s\n' 'export PATH="$HOME/.local/bin:$PATH"' >>"$profile"
+  fi
+  echo "Open a new terminal window to use the stillvale command."
 }
 
 main

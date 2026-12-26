@@ -1,6 +1,6 @@
 {
   "productName": "Stillvale",
-  "version": "0.10.1",
+  "version": "0.11.0",
   "identifier": "studio.stillvale.desktop",
   "build": { "frontendDist": "ui" },
   "app": {
@@ -29,8 +29,10 @@
       "icons/icon.ico"
     ],
     "category": "GraphicsAndDesign",
+    "windows": { "nsis": { "installerHooks": "windows/hooks.nsh" } },
     "linux": {
       "deb": {
+        "depends": ["ca-certificates"],
         "recommends": ["pkexec"],
         "files": {
           "/usr/lib/systemd/system/stillvale-update.service": "linux/stillvale-update.service",

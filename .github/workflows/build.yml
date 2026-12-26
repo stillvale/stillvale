@@ -19,7 +19,8 @@ jobs:
           - os: windows-2022
             bundle: nsis
             asset: Windows-x64
-          - os: ubuntu-24.04
+          # The oldest supported system, so that the package runs on all of them.
+          - os: ubuntu-22.04
             bundle: deb
             asset: Linux-x64
     runs-on: ${{ matrix.os }}
@@ -64,8 +65,13 @@ jobs:
       - if: runner.os == 'macOS'
         run: |
           (cd dist && shasum -a 256 Stillvale-* > SHA256SUMS)
-          STILLVALE_URL="file://$PWD/dist" sh install.sh
-          open /Applications/Stillvale.app
+          for attempt in 1 2; do PATH=/usr/bin:/bin SHELL=/bin/zsh STILLVALE_URL="file://$PWD/dist" sh install.sh; done
+          test "$(grep -c '\.local/bin' ~/.zprofile)" = 1
+          terminal() { env -i HOME="$HOME" TERM=dumb /bin/zsh -lic "$1"; }
+          test "$(terminal 'stillvale version')" = "$(node -p 'require("./tauri.conf.json").version')"
+          terminal 'stillvale --help' | grep 'update --check'
+          terminal 'stillvale update --check'
+          terminal stillvale
           sleep 10
           pkill -x stillvale
           cargo run --release --locked --features smoke-test
@@ -95,6 +101,9 @@ jobs:
           "$((Get-FileHash Stillvale-Windows-x64.exe).Hash)  Stillvale-Windows-x64.exe" | Set-Content SHA256SUMS
           $env:STILLVALE_URL = "file:///$PWD"
           Get-Content -Raw install.ps1 | Invoke-Expression
+          stillvale update --check
+          if ($LASTEXITCODE) { throw 'The check for updates failed.' }
+          tests/console.ps1 (Get-Content -Raw tauri.conf.json | ConvertFrom-Json).version
       # Newer WebView2 versions only accept a debugging port from this key.
       - run: |
           reg add HKLM\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments /v stillvale.exe /d --remote-debugging-port=9222 /f
@@ -127,12 +136,15 @@ jobs:
       - run: |
           sha256sum Stillvale-* > SHA256SUMS
           STILLVALE_URL="file://$PWD" sh install.sh
+          test "$(stillvale version)" = "$(node -p 'require("./tauri.conf.json").version')"
+          stillvale --help | grep 'update --check'
+          stillvale update --check
       - run: tests/linux.sh GNOME KDE XFCE MATE X-Cinnamon
   update-builds:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, windows-2022, ubuntu-24.04]
+        os: [macos-15, windows-2022, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4

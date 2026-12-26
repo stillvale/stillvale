@@ -1,4 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod cli;
 #[cfg(any(not(feature = "smoke-test"), test))]
 mod desktop;
 mod update;
@@ -315,17 +316,10 @@ async fn install_update(app: AppHandle) -> Result<()> {
 }
 fn main() {
     let context = tauri::generate_context!();
-    match std::env::args().nth(1).as_deref() {
-        Some("--version") => return println!("{}", context.package_info().version),
-        Some("--update") => {
-            if let Err(e) = update::download(context.config()) {
-                eprintln!("{e}");
-                std::process::exit(1);
-            }
-            return;
-        }
-        _ => update::launch(context.config()),
+    if let Some(code) = cli::run(context.config()) {
+        std::process::exit(code);
     }
+    update::launch(context.config());
     let builder = tauri::Builder::default();
     #[cfg(feature = "smoke-test")]
     let builder = builder

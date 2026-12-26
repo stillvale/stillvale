@@ -1,6 +1,6 @@
 [package]
 name = "stillvale"
-version = "0.10.1"
+version = "0.11.0"
 edition = "2021"
 license = "MIT"
 
@@ -22,8 +22,11 @@ reqwest = { version = "0.13", default-features = false, features = ["blocking", 
 rustls = { version = "0.23", default-features = false, features = ["ring"] }
 semver = { version = "1", features = ["serde"] }
 
-[target.'cfg(target_os = "macos")'.dependencies]
+[target.'cfg(unix)'.dependencies]
 libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-registry = "0.101"
 
 [features]
 smoke-test = []

@@ -3,6 +3,7 @@
 // On macOS and Windows the app starts itself with --update in the background to
 // download and check the next version, and the following launch swaps it in.
 // On Debian and Ubuntu a systemd timer runs --update as root and apt installs it.
+// `stillvale update` does the same steps right away.
 use super::{err, Result};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use minisign_verify::{PublicKey, Signature};
@@ -164,15 +165,23 @@ fn run(tool: &str, args: &[&str]) -> Result<String> {
     Ok(String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
-/// Runs with --update.
-pub fn download(config: &Config) -> Result<()> {
-    let (Some(app), Some(dir)) = (installed(), folder(config)) else {
-        return Err("Only an installed copy can update itself.".into());
-    };
-    fs::create_dir_all(&dir).map_err(err)?;
+const OFFLINE: &str = "Could not reach GitHub. Check your internet connection.";
+
+fn place(config: &Config) -> Result<(PathBuf, PathBuf)> {
+    installed()
+        .zip(folder(config))
+        .ok_or_else(|| "Only an installed copy can update itself.".into())
+}
+/// Makes sure that only one update runs at a time.
+fn lock(dir: &Path, wait: bool) -> Result<Option<File>> {
+    fs::create_dir_all(dir).map_err(err)?;
     let lock = File::create(dir.join("lock")).map_err(err)?;
     if lock.try_lock().is_err() {
-        return Ok(());
+        if !wait {
+            return Ok(None);
+        }
+        println!("Waiting for another update to finish.");
+        lock.lock().map_err(err)?;
     }
     let _ = fs::remove_dir_all(dir.join("discarded"));
     #[cfg(target_os = "linux")]
@@ -184,28 +193,76 @@ pub fn download(config: &Config) -> Result<()> {
         // Finish an installation that a shutdown interrupted.
         run("dpkg", &["--force-confold", "--configure", "-a"])?;
     }
+    Ok(Some(lock))
+}
+/// Where releases come from.
+struct Source {
+    client: reqwest::blocking::Client,
+    settings: Settings,
+}
+impl Source {
+    fn new(config: &Config) -> Result<Self> {
+        let settings = config.plugins.0.get("updater").cloned().unwrap_or_default();
+        let settings: Settings = serde_json::from_value(settings).map_err(err)?;
+        // The same provider that tauri-plugin-updater installs.
+        #[allow(deprecated)]
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let client = reqwest::blocking::Client::builder()
+            .https_only(!settings.dangerous_insecure_transport_protocol)
+            .connect_timeout(Duration::from_secs(30))
+            .timeout(Duration::from_secs(2 * 60 * 60))
+            .build()
+            .map_err(err)?;
+        Ok(Self { client, settings })
+    }
+    /// The latest release, or nothing when offline.
+    fn latest(&self) -> Result<Option<Release>> {
+        let endpoint = self.settings.endpoints.first();
+        let check = self.client.get(endpoint.ok_or("No update address.")?);
+        let Ok(response) = check.timeout(Duration::from_secs(60)).send() else {
+            return Ok(None);
+        };
+        response
+            .error_for_status()
+            .and_then(|r| r.json())
+            .map(Some)
+            .map_err(err)
+    }
+    fn fetch(&self, app: &Path, dir: &Path, release: &Release) -> Result<()> {
+        let package = release
+            .platforms
+            .get(PACKAGE)
+            .ok_or("The release has no package for this system.")?;
+        let bytes = self
+            .client
+            .get(&package.url)
+            .send()
+            .and_then(|r| r.error_for_status())
+            .and_then(|r| r.bytes())
+            .map_err(err)?;
+        verify(
+            &bytes,
+            &package.signature,
+            &self.settings.pubkey,
+            &release.version,
+        )
+        .and_then(|_| prepare(app, dir, &bytes, &release.version))
+        .inspect_err(|_| {
+            let _ = fs::write(dir.join("failed"), release.version.to_string());
+        })
+    }
+}
 
-    let settings = config.plugins.0.get("updater").cloned().unwrap_or_default();
-    let settings: Settings = serde_json::from_value(settings).map_err(err)?;
-    // The same provider that tauri-plugin-updater installs.
-    #[allow(deprecated)]
-    let _ = rustls::crypto::ring::default_provider().install_default();
-    let client = reqwest::blocking::Client::builder()
-        .https_only(!settings.dangerous_insecure_transport_protocol)
-        .connect_timeout(Duration::from_secs(30))
-        .timeout(Duration::from_secs(2 * 60 * 60))
-        .build()
-        .map_err(err)?;
-    let endpoint = settings.endpoints.first().ok_or("No update address.")?;
-    // Being offline is normal.
-    let check = client.get(endpoint).timeout(Duration::from_secs(60));
-    let Ok(response) = check.send() else {
+/// Gets the next version in the background, without asking.
+pub fn download(config: &Config) -> Result<()> {
+    let (app, dir) = place(config)?;
+    let Some(_lock) = lock(&dir, false)? else {
         return Ok(());
     };
-    let release: Release = response
-        .error_for_status()
-        .and_then(|r| r.json())
-        .map_err(err)?;
+    let source = Source::new(config)?;
+    let Some(release) = source.latest()? else {
+        return Ok(());
+    };
     let version = release.version.to_string();
     if release.version <= current(config)?
         || rejected(config, &version)
@@ -214,29 +271,64 @@ pub fn download(config: &Config) -> Result<()> {
     {
         return Ok(());
     }
-    let package = release
-        .platforms
-        .get(PACKAGE)
-        .ok_or("The release has no package for this system.")?;
-    let bytes = client
-        .get(&package.url)
-        .send()
-        .and_then(|r| r.error_for_status())
-        .and_then(|r| r.bytes())
-        .map_err(err)?;
-    verify(
-        &bytes,
-        &package.signature,
-        &settings.pubkey,
-        &release.version,
-    )
-    .and_then(|_| prepare(&app, &dir, &bytes, &release.version))
-    .inspect_err(|_| {
-        let _ = fs::write(dir.join("failed"), &version);
-    })
+    source.fetch(&app, &dir, &release)
 }
-
-/// Unpacks the next version for `launch`.
+/// stillvale update --check
+pub fn check(config: &Config) -> Result<()> {
+    let release = Source::new(config)?.latest()?.ok_or(OFFLINE)?;
+    let version = current(config)?;
+    if release.version > version {
+        println!(
+            "Stillvale {} is available. You have {version}.",
+            release.version
+        );
+        println!("To install it, run: stillvale update");
+    } else {
+        println!("Stillvale {version} is the latest version.");
+    }
+    Ok(())
+}
+/// stillvale update
+pub fn install(config: &Config) -> Result<()> {
+    let (app, dir) = place(config)?;
+    #[cfg(target_os = "linux")]
+    if unsafe { libc::geteuid() } != 0 {
+        use std::os::unix::process::CommandExt;
+        let error = Command::new("sudo").arg(app).arg("update").exec();
+        return Err(format!("Run this as root. Could not start sudo: {error}"));
+    }
+    #[cfg(not(target_os = "linux"))]
+    if !writable(&app) {
+        return Err(format!("You are not allowed to change {}.", app.display()));
+    }
+    let _lock = lock(&dir, true)?;
+    let source = Source::new(config)?;
+    let release = source.latest()?.ok_or(OFFLINE)?;
+    let version = release.version.to_string();
+    if release.version <= current(config)? {
+        println!("Stillvale {} is the latest version.", current(config)?);
+        return Ok(());
+    }
+    if rejected(config, &version) {
+        return Err(format!(
+            "Stillvale {version} did not start on this computer, so the version you had was kept."
+        ));
+    }
+    if !noted(&dir.join("ready/version"), &version) {
+        println!("Downloading Stillvale {version}");
+        source.fetch(&app, &dir, &release)?;
+    }
+    let _ = fs::remove_file(dir.join("failed"));
+    #[cfg(not(target_os = "linux"))]
+    if apply(&app, &dir).is_err() {
+        println!(
+            "Stillvale {version} is ready. It will be installed the next time you open the app."
+        );
+        return Ok(());
+    }
+    println!("Stillvale {version} is installed. If the app is open, close it and open it again.");
+    Ok(())
+}
 #[cfg(not(target_os = "linux"))]
 fn prepare(_: &Path, dir: &Path, bytes: &[u8], version: &Version) -> Result<()> {
     let ready = dir.join("ready");
@@ -321,6 +413,21 @@ fn swap(app: &Path, next: &Path, old: &Path) -> std::io::Result<()> {
     fs::rename(app, old)?;
     fs::rename(next, app).or_else(|e| fs::rename(old, app).and(Err(e)))
 }
+/// Puts the downloaded version in place and keeps the one it replaces.
+#[cfg(not(target_os = "linux"))]
+fn apply(app: &Path, dir: &Path) -> std::io::Result<()> {
+    let ready = dir.join("ready");
+    let _ = fs::remove_file(dir.join("launches"));
+    let mut keep = dir.join("previous");
+    if keep.join(NAME).exists() {
+        // The app was not opened since the last update, so only that copy is known to work.
+        keep = dir.join("discarded");
+    }
+    fs::create_dir_all(&keep)?;
+    swap(app, &ready.join(NAME), &keep.join(NAME))?;
+    let _ = fs::remove_dir_all(ready);
+    Ok(())
+}
 
 /// Swaps in a downloaded version before the window opens, or goes back to the
 /// previous one if the new version never got as far as showing the gallery.
@@ -356,14 +463,9 @@ pub fn launch(config: &Config) {
         if !Version::parse(&next).is_ok_and(|next| next > version) {
             return;
         }
-        let _ = fs::remove_file(launches);
-        let swapped = fs::create_dir_all(previous)
-            .and_then(|_| swap(&app, &ready.join(NAME), &old))
-            .inspect_err(|_| {
-                let _ = fs::write(dir.join("failed"), &next);
-            });
-        let _ = fs::remove_dir_all(ready);
-        if swapped.is_err() {
+        if apply(&app, &dir).is_err() {
+            let _ = fs::write(dir.join("failed"), &next);
+            let _ = fs::remove_dir_all(ready);
             return;
         }
     }
@@ -389,8 +491,23 @@ pub fn started(config: &Config) -> bool {
     let (Some(app), Some(dir)) = (installed(), folder(config)) else {
         return false;
     };
-    let _ = fs::remove_file(dir.join("launches"));
-    let _ = fs::remove_dir_all(dir.join("previous"));
+    // Only once, because `stillvale update` can replace the app while this one is open.
+    static CONFIRM: std::sync::Once = std::sync::Once::new();
+    CONFIRM.call_once(|| {
+        let _ = fs::remove_file(dir.join("launches"));
+        let _ = fs::remove_dir_all(dir.join("previous"));
+        #[cfg(windows)]
+        {
+            // Settings > Apps shows this version.
+            let key = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Stillvale";
+            let version = config.version.as_deref().unwrap_or_default();
+            let mut reg = Command::new("reg");
+            std::os::windows::process::CommandExt::creation_flags(&mut reg, NO_WINDOW);
+            let _ = reg
+                .args(["add", key, "/v", "DisplayVersion", "/d", version, "/f"])
+                .status();
+        }
+    });
     if failed_today(&dir).is_some() || !writable(&app) {
         return false;
     }
@@ -407,17 +524,7 @@ pub fn started(config: &Config) -> bool {
     #[cfg(target_os = "macos")]
     std::os::unix::process::CommandExt::process_group(&mut update, 0);
     #[cfg(windows)]
-    {
-        std::os::windows::process::CommandExt::creation_flags(&mut update, NO_WINDOW);
-        // Settings > Apps shows this version.
-        let key = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Stillvale";
-        let version = config.version.as_deref().unwrap_or_default();
-        let mut reg = Command::new("reg");
-        std::os::windows::process::CommandExt::creation_flags(&mut reg, NO_WINDOW);
-        let _ = reg
-            .args(["add", key, "/v", "DisplayVersion", "/d", version, "/f"])
-            .status();
-    }
+    std::os::windows::process::CommandExt::creation_flags(&mut update, NO_WINDOW);
     update.spawn().is_ok()
 }
 #[cfg(target_os = "linux")]

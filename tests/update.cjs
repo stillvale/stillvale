@@ -1,7 +1,7 @@
 // Takes the installed app through its whole update lifecycle.
 // Run tests/update-builds.sh first. Usage: node tests/update.cjs [folder for the macOS app]
 const assert = require("node:assert/strict");
-const { execFileSync, spawn } = require("node:child_process");
+const { execFile, execFileSync, spawn } = require("node:child_process");
 const { createHash } = require("node:crypto");
 const fs = require("node:fs");
 const http = require("node:http");
@@ -217,15 +217,110 @@ const timer = (every) => {
   run("systemctl", "restart", "stillvale-update.timer");
 };
 
+function install(version) {
+  const folder = path.join(builds, version);
+  if (mac) {
+    fs.rmSync(bundle, { recursive: true, force: true });
+    run("tar", "-xzf", path.join(folder, "Stillvale-macOS-arm64.app.tar.gz"), "-C", path.dirname(bundle));
+  } else if (windows) run(path.join(folder, "Stillvale-Windows-x64.exe"), "/S");
+  else run("apt-get", "install", "-y", "--allow-downgrades", path.join(folder, "Stillvale-Linux-x64.deb"));
+}
+
+// Not blocking, because the command needs an answer from this process.
+const bin = windows && path.join(local, "Stillvale/bin").replaceAll("/", "\\");
+function command(...args) {
+  const [file, ...rest] = windows
+    ? [process.env.ComSpec, "/d", "/c", path.join(bin, "stillvale.cmd"), ...args]
+    : linux
+      ? ["su", "tester", "-c", ["stillvale", ...args].join(" ")]
+      : [exe, ...args];
+  return new Promise((done) =>
+    execFile(file, rest, { encoding: "utf8" }, (error, stdout, stderr) =>
+      done({ code: error ? error.code : 0, text: (stdout + stderr).replaceAll("\r", "").trim() }),
+    ),
+  );
+}
+async function expect(args, code, text) {
+  const result = await command(...args);
+  assert.equal(result.code, code, `stillvale ${args.join(" ")}: ${result.text}`);
+  assert.match(result.text, text);
+}
+const userPath = () =>
+  powershell(
+    `$key = Get-Item HKCU:/Environment
+     if ($key.GetValueNames() -contains 'Path') {
+       "$($key.GetValueKind('Path')) " + $key.GetValue('Path', '', 'DoNotExpandEnvironmentNames') }`,
+  ).trim();
+
+async function commands() {
+  const reset = () => {
+    fs.rmSync(state, { recursive: true, force: true });
+    install(current);
+    assert.equal(installed(), current);
+  };
+  reset();
+  await expect(["version"], 0, new RegExp(`^${current}$`));
+  await expect(["--help"], 0, /stillvale update  .*\n.*update --latest.*\n.*update --check.*\n.*version.*\n.*--help/);
+  await expect(["upgrade"], 2, /^Unknown command: upgrade\n\nUsage:/);
+  await expect(["update", "--soon"], 2, /^Unknown command: update --soon\n/);
+  passed("stillvale version and --help");
+
+  release = null;
+  open();
+  assert.equal(await checkData(current), false);
+  await idle();
+  await expect(["update", "--check"], 1, /404/);
+  publish(next);
+  let before = downloads();
+  await expect(["update", "--check"], 0, new RegExp(`^Stillvale ${next} is available. You have ${current}.\n`));
+  assert.equal(downloads(), before);
+  assert.equal(installed(), current);
+  passed("stillvale update --check finds a new version and installs nothing");
+
+  publish("bad-key");
+  await expect(["update"], 1, /different key/);
+  assert.equal(installed(), current);
+  publish(next);
+  spoil = "damage";
+  await expect(["update"], 1, /verification failed/);
+  spoil = null;
+  assert.equal(installed(), current);
+  passed("stillvale update refuses a wrong signature and a damaged download");
+
+  const pids = running();
+  await expect(["update"], 0, new RegExp(`^Downloading Stillvale ${next}\nStillvale ${next} is installed.`));
+  assert.equal(installed(), next);
+  assert.deepEqual(running(), pids);
+  assert.equal(await checkData(current), false);
+  before = downloads();
+  await expect(["version"], 0, new RegExp(`^${next}$`));
+  await expect(["update"], 0, new RegExp(`^Stillvale ${next} is the latest version.$`));
+  await expect(["update", "--check"], 0, new RegExp(`^Stillvale ${next} is the latest version.$`));
+  assert.equal(downloads(), before);
+  await close();
+  open();
+  await until(`${next} to open`, () => seen === next);
+  assert.equal(await checkData(next), false);
+  passed("stillvale update works while the app is open and keeps the user's data");
+
+  await close();
+  reset();
+  await expect(["update", "--latest"], 0, new RegExp(`Stillvale ${next} is installed.`));
+  assert.equal(installed(), next);
+  open();
+  await until(`${next} to open`, () => seen === next);
+  assert.equal(await checkData(next), false);
+  await close();
+  passed("stillvale update --latest works while the app is closed");
+}
+
 async function main() {
+  const oldPath = windows && userPath();
   log = fs.openSync(path.join(os.tmpdir(), "stillvale-update-test.log"), "a");
   assert.ok(broken, "Run tests/update-builds.sh first");
   await new Promise((done) => server.listen(8321, "127.0.0.1", done));
 
-  if (mac) run("tar", "-xzf", path.join(builds, old, "Stillvale-macOS-arm64.app.tar.gz"), "-C", path.dirname(bundle));
-  else if (windows) run(path.join(builds, old, "Stillvale-Windows-x64.exe"), "/S");
-  else run("apt-get", "install", "-y", path.join(builds, old, "Stillvale-Linux-x64.deb"));
-
+  install(old);
   open();
   await page(old, `return true`);
   passed(`${old} opens without a connection to the release`);
@@ -435,6 +530,25 @@ async function main() {
   assert.equal(await checkData(next), false);
   passed("The app works offline");
   await close();
+  await commands();
+  await new Promise((done) => {
+    server.close(done);
+    server.closeAllConnections();
+  });
+  await expect(["update", "--check"], 1, /Check your internet connection/);
+  await expect(["update"], 1, /Check your internet connection/);
+  await expect(["version"], 0, new RegExp(`^${next}$`));
+  passed("The commands work offline");
+  if (windows) {
+    const [kind, ...before] = (oldPath || "ExpandString").split(" ");
+    const entries = before.join(" ");
+    const separator = entries && !entries.endsWith(";") ? ";" : "";
+    assert.equal(userPath(), `${kind} ${entries}${separator}${bin}`);
+    run(path.join(local, "Stillvale/uninstall.exe"), "/S");
+    await until("the app to be removed", () => !fs.existsSync(exe) && !fs.existsSync(bin));
+    assert.equal(userPath(), `${kind} ${entries.replace(/;$/, "")}`.trim());
+    passed("The installer adds the command to PATH once, and uninstalling removes it");
+  }
   console.log("Update lifecycle passed");
 }
 

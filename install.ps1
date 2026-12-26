@@ -22,7 +22,10 @@
         if ($setup.ExitCode) {
             throw "Setup failed ($($setup.ExitCode)). If WebView2 is missing, connect to the internet and try again."
         }
-        Write-Host 'Installed. Open Stillvale from the Start menu.'
+        # The installer adds this for new terminals.
+        $bin = "$env:LOCALAPPDATA\Stillvale\bin"
+        if ($env:Path -split ';' -notcontains $bin) { $env:Path += ";$bin" }
+        Write-Host 'Installed. Open Stillvale from the Start menu, or run: stillvale'
     } finally {
         Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
     }

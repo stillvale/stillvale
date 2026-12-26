@@ -45,6 +45,23 @@ Stillvale only goes online to get updates from GitHub. Everything else works off
 
 To uninstall, use **Settings > Apps** on Windows, move Stillvale from Applications to the Trash on macOS, or run `sudo apt remove stillvale` on Debian and Ubuntu.
 
+## Commands
+
+You don't need these, because Stillvale updates itself. They work in any terminal after you install with one of the commands above.
+
+| Command | What it does |
+| --- | --- |
+| `stillvale` | Open the app |
+| `stillvale update` | Install the latest stable release now |
+| `stillvale update --latest` | Same as `stillvale update` |
+| `stillvale update --check` | Look for a new version without installing it |
+| `stillvale version` | Show the installed version |
+| `stillvale --help` | List the commands |
+
+If the app is open during an update, close it and open it again to get the new version. On Debian and Ubuntu, `stillvale update` asks for your password.
+
+The macOS command adds `~/.local/bin` to your `PATH` if it isn't there yet. If you got this version through an automatic update, run the install command once to add the `stillvale` command on macOS and Windows.
+
 ## Run it from source
 
 Install [Rust and Cargo](https://rustup.rs/) and the [Tauri prerequisites for your operating system](https://v2.tauri.app/start/prerequisites/).

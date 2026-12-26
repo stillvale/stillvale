@@ -7,7 +7,8 @@ node=$(dirname "$(dirname "$(realpath "$(command -v node)")")")
 docker build -t "$name" - <<DOCKERFILE
 FROM $1
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y \
-  systemd systemd-sysv dbus dbus-x11 xvfb xauth procps ca-certificates
+  systemd systemd-sysv dbus dbus-x11 xvfb xauth procps ca-certificates sudo
+RUN useradd -m tester && echo "tester ALL=(ALL) NOPASSWD: ALL" >/etc/sudoers.d/tester
 # Containers forbid packages from starting services. A real computer does not.
 RUN rm -f /usr/sbin/policy-rc.d
 CMD ["/sbin/init"]

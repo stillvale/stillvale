@@ -52,10 +52,11 @@ const path = require("node:path");
     await p.waitForFunction(() => window.requested?.width === 3840 && window.requested.height === 2160);
     await p.evaluate(() => { window.monitorSize = null; });
     await p.click("#cast");
-    assert.equal(await p.locator(".card").count(), 13);
+    const characters = require("../ui/catalog.json").filter((item) => item.character);
+    assert.equal(await p.locator(".card").count(), characters.length);
     if (process.env.SCREENSHOT) {
       // Thumbnails load as they scroll into view.
-      for (let i = 0; i < 13; i += 4)
+      for (let i = 0; i < characters.length; i += 4)
         await p.locator(".card").nth(i).scrollIntoViewIfNeeded();
       await p.locator(".card").last().scrollIntoViewIfNeeded();
       await p.waitForFunction(() =>
@@ -127,6 +128,7 @@ const path = require("node:path");
     assert.notEqual(await p.textContent("h1"), first);
     await p.click("#all");
     for (const [term, game] of [
+      ["Dome of the Rock", "Assassin's Creed"],
       ["cod", "Call of Duty: Modern Warfare"],
       ["lol", "League of Legends"],
     ]) {

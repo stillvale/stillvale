@@ -11,11 +11,13 @@ Both photographs come from Wikimedia Commons. Above the Clouds retains the origi
 
 ## Illustrations
 
-OpenAI image generation created the 24 original illustrations below for Stillvale. Stillvale contributors upscaled them with Real-ESRGAN, blended the results with the source to preserve ink texture and encoded the masters as full-chroma JPEGs. Thumbnails in `ui/thumbs` share each master’s filename and license. A western sunset illustration supplied by the maintainer guided the silhouettes and ink texture. The color edition reinterprets 21 scenes with individual palettes. West of Sundown, Wind in the Reeds and Pulse Divide retain the sunset palette. The source reference is excluded from the distribution. Game names describe the inspiration. None of the game publishers endorse this project.
+OpenAI image generation created the 27 illustrations below for Stillvale. Stillvale contributors upscaled them with Real-ESRGAN, blended the results with the source to preserve ink texture and encoded the masters as full-chroma JPEGs. Thumbnails in `ui/thumbs` share each master’s filename and license. A western sunset illustration supplied by the maintainer guided the silhouettes and ink texture. The color edition reinterprets 21 scenes with individual palettes. West of Sundown, Wind in the Reeds and Pulse Divide retain the sunset palette. First Light over Jerusalem uses a supplied game screenshot as a visual reference for the setting and clothing. Last Light on Empire Bay depicts Vito Scaletta from Mafia II using a supplied reference. The Lost Shores of Libertalia depicts Nathan Drake from Uncharted 4 using a supplied reference. The reference images are excluded from the distribution. Game names describe the inspiration. None of the game publishers endorse this project.
 
 | File | Title | Subject | License |
 | --- | --- | --- | --- |
 | [cast-crossing.jpg](ui/art/cast-crossing.jpg) | No Way Back | Mara looks back from horseback in a flooded city | MIT |
+| [jerusalem.jpg](ui/art/jerusalem.jpg) | First Light over Jerusalem | Idris overlooks the Dome of the Rock at dawn | MIT |
+| [empire-bay.jpg](ui/art/empire-bay.jpg) | Last Light on Empire Bay | Vito Scaletta at the waterfront | Fan art · third-party character rights reserved, redistribution permission unverified |
 | [cast-vector.jpg](ui/art/cast-vector.jpg) | Cut the Wire | Sora vaults over a coastal tram station | MIT |
 | [cast-reeds.jpg](ui/art/cast-reeds.jpg) | Wind in the Reeds | Ren stands above a castle and a misty lake | MIT |
 | [ridge.jpg](ui/art/ridge.jpg) | West of Sundown | Cole rides the ridge above a winding river | MIT |
@@ -25,6 +27,7 @@ OpenAI image generation created the 24 original illustrations below for Stillval
 | [neon.jpg](ui/art/neon.jpg) | After Hours | Juno and a motorcycle overlook the city | MIT |
 | [spire.jpg](ui/art/spire.jpg) | Midnight Sentinel | The Warden watches from a gothic rooftop | MIT |
 | [cove.jpg](ui/art/cove.jpg) | The Lost Sanctuary | Tamsin rappels above an island temple | MIT |
+| [libertalia.jpg](ui/art/libertalia.jpg) | The Lost Shores of Libertalia | Nathan Drake overlooking the lagoon | Fan art · third-party character rights reserved, redistribution permission unverified |
 | [cast-sentinel.jpg](ui/art/cast-sentinel.jpg) | Oath of Winter | Veyra guards a mountain citadel | MIT |
 | [cast-static.jpg](ui/art/cast-static.jpg) | Radio Silence | Hale listens for a transmission above the harbor | MIT |
 | [reef.jpg](ui/art/reef.jpg) | Into the Blue | Nerin and the leviathan pass above a reef | MIT |
@@ -40,4 +43,4 @@ OpenAI image generation created the 24 original illustrations below for Stillval
 | [bell.jpg](ui/art/bell.jpg) | Belfry at Dawn | A detective surveys the city from the clock tower | MIT |
 | [maple.jpg](ui/art/maple.jpg) | The Last Maple | A samurai and horse beneath a maple tree | MIT |
 
-The project offers each illustration, the original SVG app icon, and its raster exports under the [MIT license](LICENSE) to the extent the contributors hold rights. You may display, copy, modify and redistribute them, including commercially. Keep the license notice with redistributed copies. No exclusive ownership of AI outputs is claimed. No rights to third-party trademarks or user imports are granted.
+The project offers the illustrations marked MIT, the original SVG app icon, and its raster exports under the [MIT license](LICENSE) to the extent the contributors hold rights. You may display, copy, modify and redistribute them, including commercially. Keep the license notice with redistributed copies. No exclusive ownership of AI outputs is claimed. No rights to third-party trademarks or user imports are granted.

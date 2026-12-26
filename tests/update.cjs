@@ -170,7 +170,8 @@ async function checkData(build) {
     frame: "33",
     imported: ["My photo"],
     preview: true,
-    cards: 27,
+    // With the imported one. Version 0.9.0 came with 26.
+    cards: 1 + (build === old ? 26 : require("../ui/catalog.json").length),
   });
   return button;
 }

@@ -19,6 +19,28 @@
     "focusY": 49
   },
   {
+    "id": "jerusalem",
+    "title": "First Light over Jerusalem",
+    "character": "Idris",
+    "game": "Assassin's Creed",
+    "tags": ["Historical", "City", "Sunrise", "Architecture"],
+    "aliases": ["Assassin’s Creed", "Assassins Creed", "Dome of the Rock", "Al-Quds", "gold", "teal"],
+    "accent": "#ffcf76",
+    "focusX": 42,
+    "focusY": 34
+  },
+  {
+    "id": "empire-bay",
+    "title": "Last Light on Empire Bay",
+    "character": "Vito Scaletta",
+    "game": "Mafia II",
+    "tags": ["City", "Sunset", "Noir", "Winter", "Cars"],
+    "aliases": ["Mafia 2", "Mafia II", "waterfront", "gold", "violet"],
+    "accent": "#ffb675",
+    "focusX": 72,
+    "focusY": 8
+  },
+  {
     "id": "cast-vector",
     "title": "Cut the Wire",
     "character": "Sora",
@@ -124,6 +146,17 @@
     "focusX": 75,
     "focusY": 49,
     "aliases": ["Lagoon", "green", "turquoise", "emerald"]
+  },
+  {
+    "id": "libertalia",
+    "title": "The Lost Shores of Libertalia",
+    "character": "Nathan Drake",
+    "game": "Uncharted",
+    "tags": ["Adventure", "Island", "Jungle", "Ruins", "Sunset"],
+    "aliases": ["Uncharted 4", "A Thief's End", "Nate", "Shipwreck", "Waterfall", "turquoise"],
+    "accent": "#ffd077",
+    "focusX": 24,
+    "focusY": 12
   },
   {
     "id": "cast-sentinel",

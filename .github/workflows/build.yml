@@ -62,13 +62,15 @@ jobs:
           name: Stillvale-${{ matrix.asset }}
           path: dist/*
           if-no-files-found: error
-  # macOS runners can take minutes to start, so nothing else waits for these two jobs.
+  # macOS runners are scarce and can take minutes to get, so this uses only one and no other job waits for it.
   macos:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
     runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
       - uses: ./.github/actions/setup
       - run: npx playwright install chromium
       - run: node tests/ui.cjs
@@ -100,15 +102,7 @@ jobs:
           terminal stillvale
           sleep 10
           pkill -x stillvale
-  macos-update:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
-    runs-on: macos-15
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          fetch-depth: 0
-      - uses: ./.github/actions/setup
+      # Last, so that its unoptimized copies can't end up in the package.
       - run: tests/update-builds.sh
       - run: node tests/update.cjs
   windows:

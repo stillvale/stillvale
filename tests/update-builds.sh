@@ -11,14 +11,20 @@ rm -rf "$out" && mkdir -p "$out"
 for key in good bad; do npx tauri signer generate --ci -p "" -w "$out/$key.key" >/dev/null; done
 git worktree add --force --detach "$out/0.9.0-source" v0.9.0
 
+# Only the way these copies update matters, so they have small wallpapers and
+# skip optimizing Stillvale's own code. The other jobs test the real packages.
 build() {
   local source=$1 version=$2 dir=$out/$2
+  local cargo=(--config profile.release.package.stillvale.opt-level=0)
   mkdir -p "$dir"
-  VERSION=$version KEY=$(cat "$out/good.key.pub") node -e '
+  rm -rf "$out/ui" && cp -R "$source/ui" "$out/ui"
+  cp "$out"/ui/thumbs/*.jpg "$out/ui/art/"
+  VERSION=$version SOURCE=$source KEY=$(cat "$out/good.key.pub") node -e '
     const signed = process.env.VERSION !== "0.9.0";
     require("fs").writeFileSync("update-test/test.json", JSON.stringify({
       version: process.env.VERSION,
       identifier: "studio.stillvale.test",
+      build: { frontendDist: require("path").relative(process.env.SOURCE, "update-test/ui") },
       app: { security: { csp: null } },
       plugins: { updater: {
         pubkey: process.env.KEY.trim(),
@@ -27,12 +33,11 @@ build() {
         ...(signed && { requireSignedVersion: true }),
       } },
     }))'
-  cp "$source/ui/app.js" "$out/app.js"
   if [ "$version" = "$broken" ]; then
-    echo 'throw new Error("This release is broken on purpose.");' >"$source/ui/app.js"
+    echo 'throw new Error("This release is broken on purpose.");' >"$out/ui/app.js"
   else
     # Lets the test look at the page and click in it.
-    cat >>"$source/ui/app.js" <<JS
+    cat >>"$out/ui/app.js" <<JS
 (async () => {
   const server = "http://127.0.0.1:8321";
   for (;;) {
@@ -49,28 +54,27 @@ JS
   rm -rf "$CARGO_TARGET_DIR/release/bundle"
   case $(uname) in
     Darwin)
-      (cd "$source" && npx tauri build --bundles app --config "$out/test.json")
+      (cd "$source" && npx tauri build --bundles app --config "$out/test.json" -- "${cargo[@]}")
       local app=$CARGO_TARGET_DIR/release/bundle/macos/Stillvale.app
       codesign --force --sign - "$app"
       COPYFILE_DISABLE=1 tar -czf "$dir/Stillvale-macOS-arm64.app.tar.gz" -C "$(dirname "$app")" Stillvale.app
       ;;
     Linux)
-      (cd "$source" && npx tauri build --bundles deb --config "$out/test.json")
+      (cd "$source" && npx tauri build --bundles deb --config "$out/test.json" -- "${cargo[@]}")
       cp "$CARGO_TARGET_DIR"/release/bundle/deb/*.deb "$dir/Stillvale-Linux-x64.deb"
       ;;
     *)
-      (cd "$source" && npx tauri build --bundles nsis --config "$(cygpath -m "$out/test.json")")
+      (cd "$source" && npx tauri build --bundles nsis --config "$(cygpath -m "$out/test.json")" -- "${cargo[@]}")
       cp "$CARGO_TARGET_DIR"/release/bundle/nsis/*.exe "$dir/Stillvale-Windows-x64.exe"
       7z e -y -o"$dir" "$dir/Stillvale-Windows-x64.exe" stillvale.exe >/dev/null
       mv "$dir/stillvale.exe" "$dir/Stillvale-Windows-x64.update"
       ;;
   esac
-  mv "$out/app.js" "$source/ui/app.js"
 }
 
-build "$out/0.9.0-source" 0.9.0
-build "$root" "$version"
-build "$root" "$next"
+build update-test/0.9.0-source 0.9.0
+build . "$version"
+build . "$next"
 # dpkg cannot tell that a page fails to load, so Linux tests a program that fails to start.
 if [ "$(uname)" = Linux ]; then
   dpkg-deb -R "$out/$next/Stillvale-Linux-x64.deb" "$out/broken"
@@ -79,7 +83,7 @@ if [ "$(uname)" = Linux ]; then
   mkdir "$out/$broken"
   dpkg-deb -b "$out/broken" "$out/$broken/Stillvale-Linux-x64.deb"
 else
-  build "$root" "$broken"
+  build . "$broken"
 fi
 
 for dir in "$version" "$next" "$broken"; do

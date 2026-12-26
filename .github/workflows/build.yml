@@ -1,21 +1,38 @@
 name: Desktop builds
+# Publishing is in release.yml. It reuses the packages from here.
 on:
   push:
     branches: ["**"]
-    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 permissions:
   contents: read
+# A new push to a branch replaces its unfinished run. Every commit on main gets a full one.
+concurrency:
+  group: build-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: true
 jobs:
+  test:
+    # Branches in this repository are already tested when they are pushed.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: ./.github/actions/setup
+      - run: npx playwright install chromium
+      - run: node tests/ui.cjs
+      - run: cargo test --release --locked
   desktop:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
-            bundle: app
-            asset: macOS-arm64
           - os: windows-2022
             bundle: nsis
             asset: Windows-x64
@@ -24,32 +41,15 @@ jobs:
             bundle: deb
             asset: Linux-x64
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm install --no-save --package-lock=false playwright@1.56.1 @tauri-apps/cli@2
-      - run: npx playwright install chromium
-      - run: node tests/ui.cjs
-      - run: cargo test --release --locked
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: ./.github/actions/setup
       - run: npx tauri build --bundles ${{ matrix.bundle }}
       - shell: bash
         run: |
           mkdir dist
           case "${{ runner.os }}" in
-            macOS)
-              app=target/release/bundle/macos/Stillvale.app
-              codesign --force --sign - "$app"
-              codesign --verify --strict --deep "$app"
-              ditto -c -k --keepParent "$app" dist/Stillvale-macOS-arm64.zip
-              # The updater only reads tar archives.
-              COPYFILE_DISABLE=1 tar -czf dist/Stillvale-macOS-arm64.app.tar.gz -C "$(dirname "$app")" Stillvale.app ;;
             Windows)
               cp target/release/bundle/nsis/*.exe dist/Stillvale-Windows-x64.exe
               # Automatic updates swap the program without running the installer.
@@ -57,13 +57,39 @@ jobs:
               mv dist/stillvale.exe dist/Stillvale-Windows-x64.update ;;
             Linux) cp target/release/bundle/deb/*.deb dist/Stillvale-Linux-x64.deb ;;
           esac
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: Stillvale-${{ matrix.asset }}
           path: dist/*
           if-no-files-found: error
-      - if: runner.os == 'macOS'
-        run: |
+  # macOS runners can take minutes to start, so nothing else waits for these two jobs.
+  macos:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: ./.github/actions/setup
+      - run: npx playwright install chromium
+      - run: node tests/ui.cjs
+      - run: cargo test --release --locked
+      # Before the package, because Tauri's build settings make Cargo start over.
+      - run: cargo run --release --locked --features smoke-test
+      - run: npx tauri build --bundles app
+      - run: |
+          mkdir dist
+          app=target/release/bundle/macos/Stillvale.app
+          codesign --force --sign - "$app"
+          codesign --verify --strict --deep "$app"
+          ditto -c -k --keepParent "$app" dist/Stillvale-macOS-arm64.zip
+          # The updater only reads tar archives.
+          COPYFILE_DISABLE=1 tar -czf dist/Stillvale-macOS-arm64.app.tar.gz -C "$(dirname "$app")" Stillvale.app
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Stillvale-macOS-arm64
+          path: dist/*
+          if-no-files-found: error
+      - run: |
           (cd dist && shasum -a 256 Stillvale-* > SHA256SUMS)
           for attempt in 1 2; do PATH=/usr/bin:/bin SHELL=/bin/zsh STILLVALE_URL="file://$PWD/dist" sh install.sh; done
           test "$(grep -c '\.local/bin' ~/.zprofile)" = 1
@@ -74,7 +100,17 @@ jobs:
           terminal stillvale
           sleep 10
           pkill -x stillvale
-          cargo run --release --locked --features smoke-test
+  macos-update:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - run: tests/update-builds.sh
+      - run: node tests/update.cjs
   windows:
     needs: desktop
     strategy:
@@ -83,11 +119,11 @@ jobs:
         os: [windows-2022, windows-2025, windows-11-arm]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: Stillvale-Windows-x64
       - run: npm install --no-save --package-lock=false playwright@1.56.1
@@ -119,11 +155,11 @@ jobs:
     env:
       DEBIAN_FRONTEND: noninteractive
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: Stillvale-Linux-x64
       - run: |
@@ -141,30 +177,21 @@ jobs:
           stillvale update --check
       - run: tests/linux.sh GNOME KDE XFCE MATE X-Cinnamon
   update-builds:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, windows-2022, ubuntu-22.04]
+        os: [windows-2022, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-      - if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm install --no-save --package-lock=false @tauri-apps/cli@2
+      - uses: ./.github/actions/setup
       - shell: bash
         run: tests/update-builds.sh
-      - if: runner.os == 'macOS'
-        run: node tests/update.cjs
-      - if: runner.os != 'macOS'
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: update-${{ runner.os }}
           path: |
@@ -188,11 +215,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: update-${{ runner.os }}
           path: update-test
@@ -200,31 +227,3 @@ jobs:
         run: tests/update-linux.sh ${{ matrix.image }}
       - if: ${{ !matrix.image }}
         run: node tests/update.cjs
-  release:
-    needs: [desktop, windows, linux, update]
-    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      # The copies people run must be the ones tested here.
-      - run: |
-          for script in install.sh install.ps1; do
-            curl -fsSL "https://stillvale.github.io/$script" | cmp - "$script"
-          done
-      - uses: actions/download-artifact@v4
-        with:
-          path: dist
-          pattern: Stillvale-*
-          merge-multiple: true
-      - env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
-        run: node scripts/manifest.cjs dist "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cd dist
-          sha256sum Stillvale-* > SHA256SUMS
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes Stillvale-* SHA256SUMS latest.json

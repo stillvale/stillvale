@@ -287,6 +287,10 @@ async fn apply(
     .await
 }
 #[tauri::command]
+fn version(app: AppHandle) -> String {
+    app.package_info().version.to_string()
+}
+#[tauri::command]
 async fn check_update(app: AppHandle) -> Result<Option<String>> {
     if update::started(app.config()) {
         return Ok(None);
@@ -348,6 +352,7 @@ fn main() {
             import_image,
             display_size,
             apply,
+            version,
             check_update,
             install_update
         ])

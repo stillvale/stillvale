@@ -348,6 +348,10 @@ async function main() {
   await until(`${next} to open`, () => seen === next, 90);
   console.log(`     ${next} was showing after ${Date.now() - start} ms`);
   assert.equal(await checkData(next), false);
+  assert.deepEqual(
+    await page(next, `return ["version", "notice"].map((id) => document.getElementById(id).textContent);`),
+    ["v" + next, "Stillvale was updated to version " + next],
+  );
   assert.equal(installed(), next);
   assert.equal(running().length, 1);
   await until("the previous version to be removed", () => note("ready/version") === null &&

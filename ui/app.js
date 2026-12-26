@@ -420,6 +420,7 @@ async function start() {
   filters();
   render();
   if (window.__TAURI__) {
+    showVersion().catch(fail);
     checkUpdate();
     setInterval(checkUpdate, 6 * 60 * 60 * 1000);
     const entries = await invoke("library");
@@ -427,6 +428,14 @@ async function start() {
     filters();
     render();
   }
+}
+async function showVersion() {
+  const version = await invoke("version");
+  $("version").textContent = "v" + version;
+  // Nothing is stored yet after a first installation.
+  if (localStorage.length && localStorage.getItem("version") !== version)
+    notice("Stillvale was updated to version " + version, 9500);
+  localStorage.setItem("version", version);
 }
 async function checkUpdate() {
   // Updates install themselves. This only finds one if they can't.

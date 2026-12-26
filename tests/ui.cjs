@@ -19,6 +19,7 @@ const path = require("node:path");
           invoke: async (name, args) => {
             if (name === "display_size") return window.monitorSize;
             if (name === "library") return [];
+            if (name === "version") return window.localStorage.newVersion || "1.0.0";
             if (name === "apply") {
               window.requested = args;
               return;
@@ -38,6 +39,8 @@ const path = require("node:path");
     );
     if (process.env.SCREENSHOT)
       await p.screenshot({ path: "docs/library.png", fullPage: false });
+    assert.equal(await p.textContent("#version"), "v1.0.0");
+    assert.ok(await p.isHidden("#notice"));
     assert.equal(await p.textContent("#heading"), "Wallpapers");
     assert.ok(await p.evaluate(() => document.querySelector("#art").naturalWidth >= 3840));
     assert.equal(await p.evaluate(() => document.querySelector(".card img").naturalWidth), 640);
@@ -160,7 +163,10 @@ const path = require("node:path");
     await p.evaluate(() => localStorage.setItem("newVersion", "9.0.0"));
     await p.reload();
     await p.waitForSelector(".card");
+    await p.waitForSelector("text=Stillvale was updated to version 9.0.0");
+    assert.equal(await p.textContent("#version"), "v9.0.0");
     await p.setViewportSize({ width: 810, height: 600 });
+    if (process.env.HEADER) await p.screenshot({ path: process.env.HEADER + "-810.png" });
     await p.click("#update");
     await p.waitForSelector("text=Update failed. No connection");
     assert.ok(await p.isEnabled("#update"));

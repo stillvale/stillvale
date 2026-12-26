@@ -33,6 +33,8 @@ You only need the command once. Stillvale keeps itself up to date after that:
 - **macOS and Windows:** when you open Stillvale, it downloads new versions in the background. The update is in place the next time you open it.
 - **Debian and Ubuntu:** a system service checks for new versions every six hours and installs them with `apt`. An open window keeps running, and you get the new version the next time you open Stillvale. To turn this off, run `sudo systemctl disable --now stillvale-update.timer`.
 
+The version is next to the logo, and a message tells you when it changes.
+
 Every update is checked against a signature before it is installed. If a new version doesn't start on your computer, Stillvale goes back to the one you had. Your imported wallpapers, favorites, and settings are kept.
 
 An **Update** button appears if Stillvale can't update by itself, for example when an administrator installed it on a shared Mac. Version 0.9.0 always needs the button, and version 0.8.1 needs the install command one more time.

@@ -11,13 +11,14 @@ Both photographs come from Wikimedia Commons. Above the Clouds retains the origi
 
 ## Illustrations
 
-OpenAI image generation created the 31 illustrations below for Stillvale. Stillvale contributors upscaled them with Real-ESRGAN, blended the results with the source to preserve ink texture and encoded the masters as full-chroma JPEGs. Thumbnails in `ui/thumbs` share each master’s filename and license. A western sunset illustration supplied by the maintainer guided the silhouettes and ink texture. The color edition reinterprets 21 scenes with individual palettes. West of Sundown, Wind in the Reeds and Pulse Divide retain the sunset palette. First Light over Jerusalem uses a supplied game screenshot as a visual reference for the setting and clothing. Last Light on Empire Bay depicts Vito Scaletta from Mafia II using a supplied reference. The Lost Shores of Libertalia depicts Nathan Drake from Uncharted 4 using a supplied reference. Lanterns on the Loch and The Inverted Room draw on supplied visual references. The reference images are excluded from the distribution. Game names describe the inspiration. None of the game publishers endorse this project.
+OpenAI image generation created 31 of the illustrations below for Stillvale. Stillvale contributors upscaled them with Real-ESRGAN, blended the results with the source to preserve ink texture and encoded the masters as full-chroma JPEGs. The five retro-poster illustrations at the end of the table (The Cloudward Path, Campfire Under the Wall, Stillwater Reflection, Ride at Sunset and Levi on the Wall) were contributed by Abdulrahman Awwad and are AI-generated, upscaled to 3840 × 2160 and encoded as full-chroma JPEGs. Thumbnails in `ui/thumbs` share each master’s filename and license. A western sunset illustration supplied by the maintainer guided the silhouettes and ink texture. The color edition reinterprets 21 scenes with individual palettes. West of Sundown, Wind in the Reeds and Pulse Divide retain the sunset palette. First Light over Jerusalem uses a supplied game screenshot as a visual reference for the setting and clothing. Last Light on Empire Bay depicts Vito Scaletta from Mafia II using a supplied reference. The Lost Shores of Libertalia depicts Nathan Drake from Uncharted 4 using a supplied reference. Lanterns on the Loch and The Inverted Room draw on supplied visual references. The reference images are excluded from the distribution. Game names describe the inspiration. None of the game publishers endorse this project.
 
-The illustrations marked as fan art show characters or places that belong to the game publishers. They are free and not for commercial use, and the MIT license does not cover them.
+The illustrations marked as fan art show characters or places that belong to their respective rights holders. They are free and not for commercial use, and the MIT license does not cover them.
 
 - The Lynx Pass and The Red Vigil: This is an unofficial fan work and is not approved/endorsed by CD PROJEKT RED.
 - The Inverted Room: This is unofficial fan work not approved or endorsed by Remedy Entertainment Plc or its affiliates.
 - Lanterns on the Loch, Last Light on Empire Bay and The Lost Shores of Libertalia: These are unofficial fan works, not approved or endorsed by the publishers of Hogwarts Legacy, Mafia II or Uncharted.
+- Levi on the Wall: This is an unofficial fan work and is not approved or endorsed by Hajime Isayama, Kodansha or the Attack on Titan production committee.
 
 | File | Title | Subject | License |
 | --- | --- | --- | --- |
@@ -52,5 +53,10 @@ The illustrations marked as fan art show characters or places that belong to the
 | [vault.jpg](ui/art/vault.jpg) | Vault of the Sun | An explorer lights the way through a buried temple | MIT |
 | [bell.jpg](ui/art/bell.jpg) | Belfry at Dawn | A detective surveys the city from the clock tower | MIT |
 | [maple.jpg](ui/art/maple.jpg) | The Last Maple | A samurai and horse beneath a maple tree | MIT |
+| [cloudward-path.jpg](ui/art/cloudward-path.jpg) | The Cloudward Path | A traveler stands on a wall above a sea of clouds | MIT |
+| [campfire-wall.jpg](ui/art/campfire-wall.jpg) | Campfire Under the Wall | A traveler and horse rest by a campfire beneath a wall | MIT |
+| [lake-reflection.jpg](ui/art/lake-reflection.jpg) | Stillwater Reflection | A traveler looks across a reflective lake toward a distant castle | MIT |
+| [ride-at-sunset.jpg](ui/art/ride-at-sunset.jpg) | Ride at Sunset | Riders cross a plain toward a giant silhouette at sunset | MIT |
+| [levi-wall.jpg](ui/art/levi-wall.jpg) | Levi on the Wall | Levi Ackerman stands atop the wall | Fan art · third-party character rights reserved, redistribution permission unverified |
 
 The project offers the illustrations marked MIT, the original SVG app icon, and its raster exports under the [MIT license](LICENSE) to the extent the contributors hold rights. You may display, copy, modify and redistribute them, including commercially. Keep the license notice with redistributed copies. No exclusive ownership of AI outputs is claimed. No rights to third-party trademarks or user imports are granted.
